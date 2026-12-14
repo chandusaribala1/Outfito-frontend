@@ -1,0 +1,58 @@
+<section class="page-shell orders-page">
+  <span class="eyebrow">A little history</span>
+  <h1 class="section-heading">My orders</h1>
+  @if (!signedIn) {
+    <div class="empty-state">
+      <h2>Sign in to find your orders</h2>
+      <p>Your purchases will appear here after you log in.</p>
+      <a routerLink="/login" class="primary-button">Login</a>
+    </div>
+  }
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+  @if (loading) {
+    <p>Finding your orders…</p>
+  }
+  @if (signedIn && !loading && !orders.length) {
+    <div class="empty-state">
+      <h2>Nothing here just yet.</h2>
+      <p>Your next favourite might be waiting in the collection.</p>
+      <a routerLink="/products" class="primary-button">Explore styles</a>
+    </div>
+  }
+  @for (order of orders; track order.id) {
+    <article class="order-card">
+      <header>
+        <div>
+          <small>ORDER #{{ order.id }}</small
+          ><strong>{{ order.createdAt | date: 'd MMM y, h:mm a' }}</strong>
+        </div>
+        <span class="status-pill">{{ order.status }}</span>
+      </header>
+      <div class="order-items">
+        @for (item of order.items; track item.id) {
+          <div class="order-item">
+            <img [src]="item.image || '/images/product-fallback.svg'" [alt]="item.name" />
+            <div>
+              <strong>{{ item.brand }}</strong
+              ><span>{{ item.name }}</span
+              ><small
+                >Size {{ item.size }} · Qty {{ item.quantity }} · Tracking:
+                {{ item.trackingStatus }}</small
+              >
+            </div>
+            <b>{{ item.salePrice * item.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}</b>
+          </div>
+        }
+      </div>
+      <footer>
+        <span>Delivering to {{ order.address.city }}, {{ order.address.state }}</span
+        ><strong>Total paid: {{ order.total | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+        @if (canCancel(order)) {
+          <button type="button" class="outline-button" (click)="cancel(order)">Cancel order</button>
+        }
+      </footer>
+    </article>
+  }
+</section>

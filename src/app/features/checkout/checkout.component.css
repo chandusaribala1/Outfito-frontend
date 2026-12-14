@@ -1,0 +1,137 @@
+.checkout-page {
+  min-height: 460px;
+}
+.login-required {
+  max-width: 760px;
+  margin: 30px auto;
+  padding: 34px;
+  border: 1px solid var(--line);
+  display: flex;
+  gap: 23px;
+  align-items: flex-start;
+  background: #faf9f7;
+}
+.lock-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #eee6d9;
+  border-radius: 50%;
+  font-size: 22px;
+  color: #997849;
+}
+.login-required h2 {
+  font: 500 25px var(--font-display);
+  margin: 0 0 8px;
+}
+.login-required p {
+  font-size: 11px;
+  color: #777;
+}
+.required-actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 20px;
+}
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 30px;
+  margin-top: 28px;
+}
+.address-card,
+.summary-card {
+  border: 1px solid var(--line);
+  padding: 24px;
+}
+.address-card h2,
+.summary-card h2 {
+  font: 500 23px var(--font-display);
+  margin: 0 0 7px;
+}
+.address-card > p {
+  font-size: 11px;
+  color: #777;
+  margin: 0 0 22px;
+}
+.address-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.address-card textarea {
+  resize: vertical;
+}
+.place-order {
+  width: 100%;
+  justify-content: space-between;
+}
+.checkout-item {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checkout-item img {
+  width: 54px;
+  height: 66px;
+  object-fit: cover;
+  background: #f1eee9;
+}
+.checkout-item div {
+  display: grid;
+  gap: 5px;
+}
+.checkout-item strong {
+  font-size: 10px;
+}
+.checkout-item small,
+.checkout-item span {
+  font-size: 9px;
+  color: #777;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 0;
+  font-size: 11px;
+  color: #65615c;
+}
+.total-row {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  color: #222;
+}
+.summary-card > small {
+  display: block;
+  text-align: center;
+  color: #89847e;
+  font-size: 9px;
+  margin-top: 10px;
+}
+@media (max-width: 740px) {
+  .page-shell.checkout-page {
+    padding: 30px 15px;
+  }
+  .checkout-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .login-required {
+    padding: 22px 17px;
+    gap: 14px;
+  }
+  .login-required h2 {
+    font-size: 21px;
+  }
+  .required-actions {
+    flex-wrap: wrap;
+  }
+  .address-card,
+  .summary-card {
+    padding: 18px;
+  }
+}

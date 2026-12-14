@@ -1,0 +1,123 @@
+.product-card {
+  background: #fff;
+  min-width: 0;
+}
+.product-image-wrap {
+  position: relative;
+  aspect-ratio: 4/5;
+  background: #f0eee9;
+  overflow: hidden;
+}
+.product-image-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.product-image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s;
+}
+.product-card:hover .product-image-wrap img {
+  transform: scale(1.035);
+}
+.new-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #fff;
+  padding: 5px 8px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.wishlist-button {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  border: 0;
+  background: #ffffffdb;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: #333;
+}
+.wishlist-button.selected {
+  color: #b64b4b;
+}
+.product-copy {
+  padding: 13px 2px 0;
+}
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.brand {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #626064;
+}
+.rating {
+  font-size: 10px;
+  color: #956f36;
+}
+.product-name {
+  display: block;
+  margin: 7px 0 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: #282729;
+  text-decoration: none;
+}
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.price-row strong {
+  font-size: 13px;
+}
+.price-row del {
+  font-size: 10px;
+  color: #8b8885;
+}
+.discount {
+  color: #a15c43;
+  font-size: 9px;
+  font-weight: 700;
+}
+.card-buy-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.card-buy-row select {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #e1ded8;
+  padding: 7px;
+  font-size: 10px;
+  background: #fff;
+}
+.card-buy-row button {
+  background: #19191a;
+  color: white;
+  border: 1px solid #19191a;
+  padding: 6px 14px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.card-buy-row button:disabled {
+  background: #ddd;
+  border-color: #ddd;
+  color: #777;
+  cursor: not-allowed;
+}

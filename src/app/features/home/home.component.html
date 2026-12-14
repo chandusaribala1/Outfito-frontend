@@ -1,0 +1,107 @@
+<app-promo-carousel />
+@if (christmasOffers.length) {
+  <section class="christmas-sale-banner page-shell" aria-label="Christmas sale prices">
+    <div>
+      <span class="offers-now">Offers Now</span>
+      <h2>Christmas offers, already in season</h2>
+      <p>Browse current sale prices on selected styles.</p>
+    </div>
+    <div class="christmas-offer-prices">
+      @for (product of christmasOffers; track product.id) {
+        <a [routerLink]="['/product', product.id]"
+          ><span>{{ product.name }}</span
+          ><strong>{{ product.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</strong
+          ><s>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</s></a
+        >
+      }
+    </div>
+  </section>
+}
+<div class="toast-message" [class.visible]="message">{{ message }}</div>
+<section class="category-section page-shell">
+  <div>
+    <span class="eyebrow">Curated for you</span>
+    <h2 class="section-heading">Shop by category</h2>
+  </div>
+  <div class="category-grid">
+    @for (category of ['Women', 'Men', 'Kids']; track category; let i = $index) {
+      <a class="category-tile" [routerLink]="['/category', category]">
+        <img
+          [src]="categoryImage(category)"
+          [alt]="category + ' fashion'"
+          (error)="imageError($event)"
+          loading="lazy"
+        />
+        <span class="tile-overlay"></span
+        ><span class="tile-label"
+          ><small>Explore</small><strong>{{ category }}</strong
+          ><i>↗</i></span
+        >
+      </a>
+    }
+  </div>
+</section>
+<section class="product-section page-shell">
+  <div class="section-top">
+    <div>
+      <span class="eyebrow">Worth a closer look</span>
+      <h2 class="section-heading">Trending now</h2>
+    </div>
+    <a class="text-link" routerLink="/products">View all styles ↗</a>
+  </div>
+  @if (loading) {
+    <div class="loading-line">Finding your next favourite…</div>
+  }
+  @if (message && !loading && !message.includes('added')) {
+    <div class="error-message">{{ message }}</div>
+  }
+  <div class="product-grid">
+    @for (product of trending; track product.id) {
+      <app-product-card [product]="product" (addToCart)="addToCart($event)" />
+    }
+  </div>
+</section>
+<section class="editorial-band">
+  <div>
+    <span class="eyebrow">A little more you</span>
+    <h2>Style is in the<br /><em>small details.</em></h2>
+    <p>Pieces you reach for again and again. Made to mix, made to move.</p>
+    <a routerLink="/category/Women" class="outline-button">Find your edit</a>
+  </div>
+  <div class="editorial-mark">O<span>.</span></div>
+</section>
+<section class="product-section page-shell">
+  <div class="section-top">
+    <div>
+      <span class="eyebrow">Just landed</span>
+      <h2 class="section-heading">New arrivals</h2>
+    </div>
+    <a class="text-link" routerLink="/products" [queryParams]="{ sort: 'newest' }"
+      >Discover more ↗</a
+    >
+  </div>
+  <div class="product-grid">
+    @for (product of newArrivals; track product.id) {
+      <app-product-card [product]="product" (addToCart)="addToCart($event)" />
+    }
+  </div>
+</section>
+<section class="product-section page-shell featured-section">
+  <div class="section-top">
+    <div>
+      <span class="eyebrow">Picked with care</span>
+      <h2 class="section-heading">Featured products</h2>
+    </div>
+    <a class="text-link" routerLink="/products">Shop every find ↗</a>
+  </div>
+  <div class="product-grid">
+    @for (product of featured; track product.id) {
+      <app-product-card [product]="product" (addToCart)="addToCart($event)" />
+    }
+  </div>
+</section>
+<section class="service-strip">
+  <div><span>01</span><strong>Easy returns</strong><small>Within 15 days</small></div>
+  <div><span>02</span><strong>Thoughtful finds</strong><small>Picked for everyday</small></div>
+  <div><span>03</span><strong>Here to help</strong><small>We're just a message away</small></div>
+</section>

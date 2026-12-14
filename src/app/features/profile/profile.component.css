@@ -1,0 +1,117 @@
+.profile-page {
+  max-width: 900px;
+  min-height: 450px;
+}
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid var(--line);
+  padding: 24px;
+  margin: 22px 0 32px;
+}
+.avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #ede7dc;
+  color: #9e7b4e;
+  display: grid;
+  place-items: center;
+  font: 24px var(--font-display);
+}
+.profile-card h2 {
+  font: 500 23px var(--font-display);
+  margin: 3px 0;
+}
+.profile-card p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+.profile-card .eyebrow {
+  margin: 0;
+  font-size: 9px;
+}
+.profile-card > .outline-button {
+  margin-left: auto;
+}
+.guest-card {
+  padding: 27px;
+}
+.guest-card > div:nth-child(2) {
+  flex: 1;
+}
+.profile-buttons {
+  display: flex;
+  gap: 8px;
+}
+.profile-buttons > * {
+  padding: 11px 14px;
+}
+.profile-links {
+  border-top: 1px solid var(--line);
+}
+.profile-links > a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.profile-links span {
+  display: grid;
+  gap: 4px;
+}
+.profile-links strong {
+  font-size: 12px;
+}
+.profile-links small {
+  font-size: 10px;
+  color: #89847e;
+}
+.profile-links i {
+  font-style: normal;
+  color: #9a794e;
+}
+.demo-note {
+  margin-top: 22px;
+  color: #89847e;
+  font-size: 10px;
+}
+.back-profile {
+  display: inline-block;
+  font-size: 10px;
+  text-decoration: none;
+  margin: 0 0 20px;
+}
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 560px) {
+  .page-shell.profile-page {
+    padding: 30px 16px;
+  }
+  .profile-card {
+    flex-wrap: wrap;
+    padding: 18px;
+  }
+  .profile-buttons {
+    width: 100%;
+  }
+  .profile-buttons > * {
+    flex: 1;
+  }
+  .profile-card > .outline-button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .wishlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}

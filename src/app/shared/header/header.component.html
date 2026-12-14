@@ -1,0 +1,133 @@
+@if (currentUser$ | async; as user) {
+  @if (user.role === 'CUSTOMER') {
+    <div class="promo-strip christmas-offer">
+      <strong class="offers-now">Offers Now</strong> · Christmas offers are live on sale priced
+      styles.
+    </div>
+  }
+} @else if (sessionChecked) {
+  <div class="promo-strip christmas-offer">
+    <strong class="offers-now">Offers Now</strong> · Christmas offers are live on sale priced
+    styles.
+  </div>
+}
+<header class="site-header">
+  <div class="header-main container-fluid">
+    <a class="wordmark" routerLink="/" (click)="closeMenu()" aria-label="Outfito home"
+      ><img src="/OUTFITO.png" alt="Outfito"
+    /></a>
+    @if (currentUser$ | async; as user) {
+      @if (user.role === 'CUSTOMER') {
+        <ng-container *ngTemplateOutlet="customerNavigation"></ng-container>
+      } @else {
+        <div class="role-header">
+          <span>{{ user.role === 'ADMIN' ? 'Admin' : 'Vendor' }} portal</span
+          ><button type="button" (click)="logout()">Log out</button>
+        </div>
+      }
+    } @else if (sessionChecked) {
+      <ng-container *ngTemplateOutlet="customerNavigation"></ng-container>
+    }
+    <ng-template #customerNavigation>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="Open navigation"
+        (click)="menuOpen = !menuOpen"
+      >
+        ☰
+      </button>
+      <nav class="department-nav" [class.is-open]="menuOpen" aria-label="Shop departments">
+        @for (department of ['Men', 'Women', 'Kids']; track department) {
+          <div
+            class="nav-department"
+            [class.expanded]="openCategory === department"
+            (mouseenter)="openCategoryMenu(department)"
+            (mouseleave)="openCategory = ''"
+            (focusin)="openCategoryMenu(department)"
+            (focusout)="closeCategoryMenu($event, department)"
+          >
+            <a
+              [routerLink]="['/category', department]"
+              routerLinkActive="active"
+              (click)="closeMenu()"
+              >{{ department }}</a
+            >
+            <button
+              class="nav-caret"
+              type="button"
+              [attr.aria-label]="'Show ' + department + ' categories'"
+              (click)="$event.preventDefault(); toggleCategory(department)"
+            >
+              ⌄
+            </button>
+            @if (openCategory === department) {
+              <div class="category-menu">
+                <div class="mega-menu-tabs">
+                  <span>Shop by</span><strong>Categories</strong><span>New arrivals</span>
+                </div>
+                <div class="mega-menu-columns">
+                  @for (column of categoryColumns[department]; track column.title) {
+                    <section class="mega-menu-column">
+                      <h3>{{ column.title }}</h3>
+                      @for (subcategory of column.items; track subcategory) {
+                        <a
+                          [routerLink]="['/category', department]"
+                          [queryParams]="{ subcategory }"
+                          (click)="closeMenu()"
+                          >{{ subcategory }}</a
+                        >
+                      }
+                    </section>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+        <a routerLink="/products" [queryParams]="{ subcategory: 'Shoes' }" (click)="closeMenu()"
+          >Footwear</a
+        >
+        <a
+          routerLink="/products"
+          [queryParams]="{ subcategory: 'Accessories' }"
+          (click)="closeMenu()"
+          >Accessories</a
+        >
+      </nav>
+      <form class="search-box" (ngSubmit)="search()">
+        <input
+          type="search"
+          name="search"
+          [(ngModel)]="searchText"
+          placeholder="Search for styles, brands..."
+          aria-label="Search products"
+        />
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div class="header-actions">
+        <a routerLink="/profile" aria-label="Profile" title="Profile"
+          ><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.4" />
+            <path d="M5.5 20c.6-3.5 2.8-5.3 6.5-5.3s5.9 1.8 6.5 5.3" /></svg
+        ></a>
+        <a
+          routerLink="/profile"
+          [queryParams]="{ tab: 'wishlist' }"
+          aria-label="Wishlist"
+          title="Wishlist"
+          ><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M20.5 8.8c0 4.1-8.5 10-8.5 10s-8.5-5.9-8.5-10a4.4 4.4 0 0 1 8.5-1.6 4.4 4.4 0 0 1 8.5 1.6Z"
+            /></svg
+        ></a>
+        <a routerLink="/cart" class="cart-link" aria-label="Shopping bag" title="Shopping bag"
+          ><svg class="action-icon bag-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 8h14l1 13H4L5 8Z" />
+            <path d="M9 9V6a3 3 0 0 1 6 0v3" /></svg
+          ><span class="cart-count">{{ cartCount$ | async }}</span></a
+        >
+      </div>
+    </ng-template>
+  </div>
+</header>

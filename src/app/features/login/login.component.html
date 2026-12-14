@@ -1,0 +1,61 @@
+<section class="auth-page">
+  <div class="auth-art">
+    <span class="eyebrow">Good to see you again</span>
+    <h1>Your style,<br /><em>your space.</em></h1>
+    <p>Sign in to continue your shopping journey.</p>
+    <div class="art-stamp">F<span>.</span></div>
+  </div>
+  <div class="auth-form-wrap">
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+      <span class="eyebrow">Welcome back</span>
+      <h2>Login</h2>
+      <p class="form-intro">Enter your details to sign in to your account.</p>
+      @if (message) {
+        <p class="success-message">{{ message }}</p>
+      }
+      @if (errorMessage) {
+        <p class="error-message">{{ errorMessage }}</p>
+      }
+      <div class="form-field">
+        <label for="email">Email address</label
+        ><input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+        />
+        @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+          <small class="field-error">Email is required.</small>
+        } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+          <small class="field-error">Enter a valid email address.</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="password">Password</label
+        ><input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Your password"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">Password is required.</small>
+        }
+      </div>
+      <button class="primary-button auth-submit" type="submit" [disabled]="loading">
+        {{ loading ? 'Signing in…' : 'Login' }} <span>↗</span>
+      </button>
+      <p class="switch-auth">
+        New here?
+        <a routerLink="/register" [queryParams]="route.snapshot.queryParams">Create an account</a>
+      </p>
+      <a routerLink="/products" class="continue-auth">Continue shopping</a>
+      <p class="demo-disclaimer">
+        Passwords are stored hashed with BCrypt, and login uses a session cookie. This is still a
+        learning project.
+      </p>
+    </form>
+  </div>
+</section>

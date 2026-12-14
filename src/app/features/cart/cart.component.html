@@ -1,0 +1,96 @@
+<section class="page-shell cart-page">
+  <span class="eyebrow">Your considered finds</span>
+  <h1 class="section-heading">
+    Shopping bag <small>{{ itemCount }} {{ itemCount === 1 ? 'item' : 'items' }}</small>
+  </h1>
+  @if (!authenticated) {
+    <div class="empty-state">
+      <h2>Please log in to see your bag.</h2>
+      <p>Your bag is linked to your account.</p>
+      <a routerLink="/login" [queryParams]="{ returnUrl: '/cart' }" class="primary-button">Login</a>
+    </div>
+  }
+  @if (authenticated && message) {
+    <p class="error-message">{{ message }}</p>
+  }
+  @if (authenticated && loading) {
+    <p class="loading-copy">Loading your bag…</p>
+  }
+  @if (authenticated && !loading && !items.length) {
+    <div class="empty-state">
+      <div class="empty-icon">▱</div>
+      <h2>Your bag is taking a little breather.</h2>
+      <p>Find something you love and it will be waiting here.</p>
+      <a routerLink="/products" class="primary-button">Explore the collection</a>
+    </div>
+  }
+  @if (authenticated && !loading && items.length) {
+    <div class="cart-layout">
+      <div class="cart-lines">
+        @for (item of items; track item.id) {
+          <article class="cart-line">
+            <a [routerLink]="['/product', item.productId]" class="cart-image"
+              ><img
+                [src]="item.image || '/images/product-fallback.svg'"
+                [alt]="item.name"
+                (error)="imageError($event)"
+            /></a>
+            <div class="cart-item-info">
+              <span class="cart-brand">{{ item.brand }}</span
+              ><a class="cart-item-name" [routerLink]="['/product', item.productId]">{{
+                item.name
+              }}</a
+              ><span class="cart-meta">Size: {{ item.size }} · {{ item.category }}</span>
+              <div class="qty-stepper">
+                <button
+                  type="button"
+                  [disabled]="item.quantity <= 1"
+                  aria-label="Decrease quantity"
+                  (click)="changeQuantity(item, -1)"
+                >
+                  −</button
+                ><span>{{ item.quantity }}</span
+                ><button
+                  type="button"
+                  aria-label="Increase quantity"
+                  (click)="changeQuantity(item, 1)"
+                >
+                  +
+                </button>
+              </div>
+              <button class="remove-link" type="button" (click)="remove(item)">Remove</button>
+            </div>
+            <div class="cart-line-price">
+              <strong>{{
+                item.salePrice * item.quantity | currency: 'INR' : 'symbol' : '1.0-0'
+              }}</strong>
+              @if (item.price > item.salePrice) {
+                <del>{{ item.price * item.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}</del>
+              }
+            </div>
+          </article>
+        }
+        <a routerLink="/products" class="continue-link">← Continue shopping</a>
+      </div>
+      <aside class="summary-card">
+        <h2>Price summary</h2>
+        <div class="summary-row">
+          <span>Subtotal ({{ itemCount }} items)</span
+          ><span>{{ subtotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery</span
+          ><span>{{ shipping ? (shipping | currency: 'INR' : 'symbol' : '1.0-0') : 'Free' }}</span>
+        </div>
+        @if (shipping) {
+          <p class="shipping-hint">Free delivery on orders over ₹1,999</p>
+        }
+        <div class="summary-row total-row">
+          <strong>Total</strong><strong>{{ total | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+        </div>
+        <a routerLink="/checkout" class="primary-button checkout-button">Buy<span>↗</span></a
+        ><small>Taxes included. Delivery is calculated at checkout.</small>
+      </aside>
+    </div>
+  }
+</section>

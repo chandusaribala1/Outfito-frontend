@@ -1,0 +1,114 @@
+<section class="page-shell checkout-page">
+  <span class="eyebrow">Almost yours</span>
+  <h1 class="section-heading">Checkout</h1>
+  @if (!authenticated) {
+    <div class="login-required">
+      <span class="lock-icon">♙</span>
+      <div>
+        <h2>Please login to place your order.</h2>
+        <p>Your bag is saved. Sign in when you’re ready to finish your order.</p>
+        <div class="required-actions">
+          <button class="primary-button" type="button" (click)="login()">
+            Login <span>↗</span></button
+          ><a class="outline-button" routerLink="/products">Continue shopping</a>
+        </div>
+      </div>
+    </div>
+  }
+  @if (authenticated && loading) {
+    <p>Loading checkout…</p>
+  }
+  @if (authenticated && !loading && !items.length) {
+    <div class="empty-state">
+      <h2>Your bag is empty.</h2>
+      <p>Add a few things before checking out.</p>
+      <a routerLink="/products" class="primary-button">Continue shopping</a>
+    </div>
+  }
+  @if (authenticated && !loading && items.length) {
+    <div class="checkout-layout">
+      <form class="address-card" [formGroup]="addressForm" (ngSubmit)="placeOrder()">
+        <h2>Delivery details</h2>
+        <p>Where should we send your order?</p>
+        <div class="form-field">
+          <label for="coName">Full name</label><input id="coName" formControlName="fullName" />
+          @if (addressForm.controls.fullName.touched && addressForm.controls.fullName.invalid) {
+            <small class="field-error">Enter your full name.</small>
+          }
+        </div>
+        <div class="form-field">
+          <label for="coMobile">Mobile number</label
+          ><input id="coMobile" type="tel" formControlName="mobile" />
+          @if (addressForm.controls.mobile.touched && addressForm.controls.mobile.invalid) {
+            <small class="field-error">Enter a valid 10-digit mobile number.</small>
+          }
+        </div>
+        <div class="form-field">
+          <label for="coAddress">Address</label
+          ><textarea
+            id="coAddress"
+            rows="3"
+            formControlName="addressLine"
+            placeholder="House / flat, street, area"
+          ></textarea>
+          @if (
+            addressForm.controls.addressLine.touched && addressForm.controls.addressLine.invalid
+          ) {
+            <small class="field-error">Enter an address with at least 8 characters.</small>
+          }
+        </div>
+        <div class="address-row">
+          <div class="form-field">
+            <label for="coCity">City</label><input id="coCity" formControlName="city" />
+            @if (addressForm.controls.city.touched && addressForm.controls.city.invalid) {
+              <small class="field-error">City is required.</small>
+            }
+          </div>
+          <div class="form-field">
+            <label for="coState">State</label><input id="coState" formControlName="state" />
+            @if (addressForm.controls.state.touched && addressForm.controls.state.invalid) {
+              <small class="field-error">State is required.</small>
+            }
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="coPin">PIN code</label
+          ><input id="coPin" inputmode="numeric" maxlength="6" formControlName="postalCode" />
+          @if (addressForm.controls.postalCode.touched && addressForm.controls.postalCode.invalid) {
+            <small class="field-error">Enter a valid 6-digit PIN code.</small>
+          }
+        </div>
+        @if (errorMessage) {
+          <p class="error-message">{{ errorMessage }}</p>
+        }
+        <button type="submit" class="primary-button place-order" [disabled]="placingOrder">
+          {{ placingOrder ? 'Placing order…' : 'Place order' }} <span>↗</span>
+        </button>
+      </form>
+      <aside class="summary-card">
+        <h2>Your order</h2>
+        @for (item of items; track item.id) {
+          <div class="checkout-item">
+            <img [src]="item.image" [alt]="item.name" />
+            <div>
+              <strong>{{ item.name }}</strong
+              ><small>Size {{ item.size }} · Qty {{ item.quantity }}</small>
+            </div>
+            <span>{{ item.salePrice * item.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+          </div>
+        }
+        <div class="summary-row">
+          <span>Subtotal</span><span>{{ subtotal | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery</span
+          ><span>{{ shipping ? (shipping | currency: 'INR' : 'symbol' : '1.0-0') : 'Free' }}</span>
+        </div>
+        <div class="summary-row total-row">
+          <strong>Total</strong><strong>{{ total | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+        </div>
+        <small>Demo checkout · No payment will be collected</small>
+      </aside>
+    </div>
+  }
+</section>

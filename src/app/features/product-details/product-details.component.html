@@ -1,0 +1,80 @@
+@if (product) {
+  <section class="page-shell detail-page">
+    <div class="breadcrumbs">
+      <a routerLink="/">Home</a><span>/</span
+      ><a [routerLink]="['/category', product.category]">{{ product.category }}</a
+      ><span>/</span>{{ product.name }}
+    </div>
+    <div class="detail-layout">
+      <div class="detail-image">
+        <img
+          [src]="product.image || '/images/product-fallback.svg'"
+          [alt]="product.name"
+          (error)="imageError($event)"
+        /><span class="image-caption">OUTFITO · EVERYDAY EDIT</span>
+      </div>
+      <div class="detail-copy">
+        <span class="eyebrow">{{ product.subcategory }} · {{ product.category }}</span>
+        <p class="detail-brand">{{ product.brand }}</p>
+        <h1>{{ product.name }}</h1>
+        <p class="rating-line">
+          <span class="stars">★ {{ product.rating }}</span> <span>·</span> Customer favourite
+        </p>
+        <div class="detail-prices">
+          <strong>{{ product.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</strong
+          ><del>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</del
+          ><span
+            >{{ ((product.price - product.salePrice) / product.price) * 100 | number: '1.0-0' }}%
+            OFF</span
+          >
+        </div>
+        <small class="tax-note">Inclusive of all taxes</small>
+        <p class="description">{{ product.description }}</p>
+        <div class="size-heading">
+          <strong>Select size</strong><a href="#size-guide">Size guide</a>
+        </div>
+        <div class="size-grid">
+          @for (size of product.sizes; track size) {
+            <button
+              type="button"
+              [class.chosen]="selectedSize === size"
+              (click)="selectedSize = size"
+            >
+              {{ size }}
+            </button>
+          }
+        </div>
+        @if (errorMessage) {
+          <p class="error-message">{{ errorMessage }}</p>
+        }
+        @if (message) {
+          <p class="success-message">{{ message }}</p>
+        }
+        <button class="add-button" type="button" [disabled]="!selectedSize" (click)="addToCart()">
+          {{ selectedSize ? 'Add to bag' : 'Choose a size to continue' }} <span>↗</span>
+        </button>
+        <div class="product-info">
+          <details open>
+            <summary>Product information</summary>
+            <p>{{ product.description }} Made for comfort, finished with care.</p>
+            <p>
+              Brand: {{ product.brand }}<br />Department: {{ product.category }}<br />Category:
+              {{ product.subcategory }}
+            </p>
+          </details>
+          <details>
+            <summary>Delivery & returns</summary>
+            <p>Delivery options and return eligibility are confirmed at checkout.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+}
+@if (errorMessage && !product) {
+  <section class="page-shell empty-state">
+    <h2>Product unavailable</h2>
+    <p>{{ errorMessage }}</p>
+    <a routerLink="/products" class="outline-button">Continue shopping</a>
+  </section>
+}

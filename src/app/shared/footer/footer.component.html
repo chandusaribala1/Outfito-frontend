@@ -1,0 +1,36 @@
+@if (currentUser$ | async; as user) {
+  @if (user.role === 'CUSTOMER') {
+    <ng-container *ngTemplateOutlet="customerFooter"></ng-container>
+  }
+} @else if (sessionChecked) {
+  <ng-container *ngTemplateOutlet="customerFooter"></ng-container>
+}
+<ng-template #customerFooter>
+  <footer class="site-footer">
+    <div class="footer-grid container">
+      <div>
+        <a class="footer-mark" routerLink="/" aria-label="Outfito home"
+          ><img src="/OUTFITO.png" alt="Outfito"
+        /></a>
+        <p>Good style, made for real life.</p>
+      </div>
+      <div>
+        <h3>Discover</h3>
+        <a routerLink="/category/Men">Men</a><a routerLink="/category/Women">Women</a
+        ><a routerLink="/category/Kids">Kids</a>
+      </div>
+      <div>
+        <h3>Need a hand?</h3>
+        <a routerLink="/profile">My account</a><a routerLink="/orders">Order history</a
+        ><a routerLink="/cart">Shopping bag</a>
+      </div>
+      <div class="footer-note">
+        <h3>Made for your everyday</h3>
+        <p>Thoughtful finds, fresh arrivals and easy shopping — all in one place.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      © 2026 Outfito · A learning project inspired by modern fashion shopping
+    </div>
+  </footer>
+</ng-template>

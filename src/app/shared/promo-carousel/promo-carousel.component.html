@@ -1,0 +1,58 @@
+<section class="promo-carousel" aria-label="Featured promotions">
+  <div class="carousel-window">
+    @for (banner of banners; track banner.title; let i = $index) {
+      <a
+        class="promo-slide"
+        [class.is-active]="i === activeIndex"
+        [style.transform]="'translateX(' + offset(i) * 100 + '%)'"
+        [style.zIndex]="i === activeIndex ? 2 : 1"
+        [routerLink]="banner.link"
+        [queryParams]="banner.queryParams || null"
+        [attr.aria-hidden]="i !== activeIndex"
+      >
+        <img
+          [src]="banner.image"
+          [alt]="banner.title + ' ' + banner.emphasis"
+          [style.object-position]="banner.imagePosition || 'center'"
+          (error)="imageError($event)"
+        />
+        <span class="promo-shade"></span>
+        <span class="promo-copy"
+          ><small>{{ banner.eyebrow }}</small
+          ><strong
+            >{{ banner.title }}<br /><em>{{ banner.emphasis }}</em></strong
+          ><span class="promo-description">{{ banner.description }}</span
+          ><span class="promo-action">{{ banner.action }} <b>↗</b></span></span
+        >
+      </a>
+    }
+  </div>
+  <button
+    class="carousel-arrow arrow-previous"
+    type="button"
+    aria-label="Previous promotion"
+    (click)="previous()"
+  >
+    ‹
+  </button>
+  <button
+    class="carousel-arrow arrow-next"
+    type="button"
+    aria-label="Next promotion"
+    (click)="next()"
+  >
+    ›
+  </button>
+  <div class="carousel-dots" aria-label="Choose a promotion">
+    @for (banner of banners; track banner.title; let i = $index) {
+      <button
+        type="button"
+        [class.active]="i === activeIndex"
+        [attr.aria-label]="'Show promotion ' + (i + 1)"
+        [attr.aria-current]="i === activeIndex ? 'true' : null"
+        (click)="select(i)"
+      ></button>
+    }
+  </div>
+  <span class="carousel-count">0{{ activeIndex + 1 }} <i>/</i> 0{{ banners.length }}</span>
+</section>

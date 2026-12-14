@@ -1,0 +1,118 @@
+<section class="auth-page register-page">
+  <div class="auth-art">
+    <span class="eyebrow">A better kind of everyday</span>
+    <h1>Make room for<br /><em>good things.</em></h1>
+    <p>Join us for new finds and a little inspiration.</p>
+    <div class="art-stamp">F<span>.</span></div>
+  </div>
+  <div class="auth-form-wrap">
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+      <span class="eyebrow">Your account</span>
+      <h2>Create account</h2>
+      <p class="form-intro">A few details and you’re all set.</p>
+      @if (vendorPending) {
+        <p class="success-message">
+          Your vendor application is submitted and pending admin approval.
+        </p>
+      }
+      @if (errorMessage) {
+        <p class="error-message">{{ errorMessage }}</p>
+      }
+      <div class="form-field">
+        <label for="role">I am registering as</label>
+        <select id="role" formControlName="role">
+          <option value="CUSTOMER">Customer</option>
+          <option value="VENDOR">Vendor</option>
+        </select>
+      </div>
+      @if (form.controls.role.value === 'VENDOR') {
+        <div class="form-field">
+          <label for="sellingProducts">Products you sell</label>
+          <input
+            id="sellingProducts"
+            formControlName="sellingProducts"
+            placeholder="Clothing, footwear, accessories"
+          />
+          <small>Enter product types separated by commas.</small>
+        </div>
+      }
+      <div class="form-field">
+        <label for="fullName">Full name</label
+        ><input
+          id="fullName"
+          formControlName="fullName"
+          autocomplete="name"
+          placeholder="Your name"
+        />
+        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+          <small class="field-error">Enter your name (at least 2 characters).</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="regEmail">Email address</label
+        ><input
+          id="regEmail"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error">Enter a valid email address.</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="mobile">Mobile number</label
+        ><input
+          id="mobile"
+          type="tel"
+          formControlName="mobile"
+          autocomplete="tel"
+          placeholder="10-digit mobile number"
+        />
+        @if (form.controls.mobile.touched && form.controls.mobile.invalid) {
+          <small class="field-error">Enter a valid 10-digit Indian mobile number.</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="regPassword">Password</label
+        ><input
+          id="regPassword"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          placeholder="At least 8 characters"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">Password must have at least 8 characters.</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="confirmPassword">Confirm password</label
+        ><input
+          id="confirmPassword"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          placeholder="Enter your password again"
+        />
+        @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.invalid) {
+          <small class="field-error">Please confirm your password.</small>
+        } @else if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
+          <small class="field-error">Passwords do not match.</small>
+        }
+      </div>
+      <button class="primary-button auth-submit" type="submit" [disabled]="loading">
+        {{ loading ? 'Creating account…' : 'Create account' }} <span>↗</span>
+      </button>
+      <p class="switch-auth">
+        Already have an account?
+        <a routerLink="/login" [queryParams]="route.snapshot.queryParams">Login</a>
+      </p>
+      <p class="demo-disclaimer">
+        Passwords are stored hashed with BCrypt, and login uses a session cookie. This is still a
+        learning project.
+      </p>
+    </form>
+  </div>
+</section>

@@ -1,0 +1,102 @@
+.orders-page {
+  max-width: 960px;
+  min-height: 440px;
+}
+.orders-page > .empty-state {
+  margin-top: 20px;
+}
+.order-card {
+  border: 1px solid var(--line);
+  margin: 18px 0;
+}
+.order-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px;
+  background: #faf9f7;
+  border-bottom: 1px solid var(--line);
+}
+.order-card header div {
+  display: grid;
+  gap: 5px;
+}
+.order-card header small {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #777;
+}
+.order-card header strong {
+  font-size: 11px;
+}
+.status-pill {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #edf4ed;
+  color: #4d7951;
+  font-size: 9px;
+}
+.order-items {
+  padding: 0 18px;
+}
+.order-item {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  gap: 13px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #eeece8;
+}
+.order-item img {
+  width: 62px;
+  height: 75px;
+  object-fit: cover;
+  background: #f1eee9;
+}
+.order-item div {
+  display: grid;
+  gap: 4px;
+}
+.order-item div strong {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #68635d;
+}
+.order-item div span {
+  font: 500 15px var(--font-display);
+}
+.order-item div small {
+  font-size: 9px;
+  color: #777;
+}
+.order-item b {
+  font-size: 11px;
+}
+.order-card footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 18px;
+  font-size: 10px;
+  color: #6b6761;
+}
+.order-card footer strong {
+  color: #242325;
+}
+@media (max-width: 560px) {
+  .page-shell.orders-page {
+    padding: 30px 15px;
+  }
+  .order-card footer {
+    gap: 15px;
+    flex-direction: column;
+  }
+  .order-item {
+    grid-template-columns: 53px 1fr auto;
+    gap: 9px;
+  }
+  .order-item img {
+    width: 53px;
+    height: 65px;
+  }
+}

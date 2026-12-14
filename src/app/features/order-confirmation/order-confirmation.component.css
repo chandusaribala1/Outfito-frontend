@@ -1,0 +1,53 @@
+.confirmation-page {
+  text-align: center;
+  max-width: 700px;
+  min-height: 500px;
+  padding-top: 85px;
+}
+.confirmation-mark {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef4ec;
+  color: #4e7952;
+  font-size: 28px;
+}
+.confirmation-page h1 {
+  font: 500 clamp(34px, 5vw, 52px) var(--font-display);
+  margin: 10px 0;
+}
+.confirmation-page > p {
+  max-width: 420px;
+  margin: 0 auto;
+  color: #777;
+  line-height: 1.7;
+  font-size: 12px;
+}
+.confirmation-number {
+  display: grid;
+  gap: 7px;
+  margin: 28px auto;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  color: #777;
+}
+.confirmation-number strong {
+  font-size: 14px;
+  color: #222;
+}
+.confirmation-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+@media (max-width: 500px) {
+  .page-shell.confirmation-page {
+    padding: 58px 18px;
+  }
+  .confirmation-actions {
+    flex-direction: column;
+  }
+}

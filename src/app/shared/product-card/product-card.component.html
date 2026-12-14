@@ -1,0 +1,49 @@
+<article class="product-card">
+  <div class="product-image-wrap">
+    <a
+      [routerLink]="['/product', product.id]"
+      class="product-image-link"
+      [attr.aria-label]="'View ' + product.name"
+    >
+      <img
+        [src]="product.image || '/images/product-fallback.svg'"
+        [alt]="product.name"
+        (error)="imageError($event)"
+        loading="lazy"
+      />
+    </a>
+    @if (product.isNew) {
+      <span class="new-tag">NEW</span>
+    }
+    <button
+      type="button"
+      class="wishlist-button"
+      [class.selected]="wishlisted"
+      [attr.aria-label]="wishlisted ? 'Remove from wishlist' : 'Add to wishlist'"
+      (click)="toggleWishlist()"
+    >
+      {{ wishlisted ? '♥' : '♡' }}
+    </button>
+  </div>
+  <div class="product-copy">
+    <div class="brand-row">
+      <span class="brand">{{ product.brand }}</span
+      ><span class="rating">★ {{ product.rating }}</span>
+    </div>
+    <a class="product-name" [routerLink]="['/product', product.id]">{{ product.name }}</a>
+    <div class="price-row">
+      <strong>{{ product.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</strong
+      ><del>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</del
+      ><span class="discount">{{ product.price | discount: product.salePrice }}</span>
+    </div>
+    <div class="card-buy-row">
+      <select aria-label="Choose size" [(ngModel)]="selectedSize">
+        <option value="">Choose size</option>
+        @for (size of product.sizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+      <button type="button" (click)="add()" [disabled]="!selectedSize">Add</button>
+    </div>
+  </div>
+</article>

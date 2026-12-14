@@ -1,0 +1,122 @@
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { CurrencyPipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
+import { CartService } from '../../core/services/cart.service';
+import { OrderService } from '../../core/services/order.service';
+import { CartItem } from '../../models/cart.model';
+import { API_URL } from '../../core/config/api.config';
+import { catchError, EMPTY, filter, switchMap, tap } from 'rxjs';
+
+@Component({
+  selector: 'app-checkout',
+  standalone: true,
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  templateUrl: './checkout.component.html',
+  styleUrl: './checkout.component.css',
+})
+export class CheckoutComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly cartApi = inject(CartService);
+  private readonly orderApi = inject(OrderService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  items: CartItem[] = [];
+  loading = true;
+  placingOrder = false;
+  errorMessage = '';
+  readonly addressForm = this.fb.nonNullable.group({
+    fullName: ['', [Validators.required, Validators.minLength(2)]],
+    mobile: ['', [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)]],
+    addressLine: ['', [Validators.required, Validators.minLength(8)]],
+    city: ['', Validators.required],
+    state: ['', Validators.required],
+    postalCode: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+  });
+
+  get authenticated(): boolean {
+    return this.auth.isAuthenticated;
+  }
+  get subtotal(): number {
+    return this.items.reduce((sum, item) => sum + item.salePrice * item.quantity, 0);
+  }
+  get shipping(): number {
+    return this.subtotal === 0 || this.subtotal >= 1999 ? 0 : 99;
+  }
+  get total(): number {
+    return this.subtotal + this.shipping;
+  }
+
+  ngOnInit(): void {
+    const user = this.auth.currentUser;
+    if (user) this.addressForm.patchValue({ fullName: user.fullName, mobile: user.mobile });
+    this.addressForm.controls.postalCode.valueChanges
+      .pipe(
+        filter(
+          (pin) =>
+            /^\d{6}$/.test(pin) &&
+            !this.addressForm.controls.city.value &&
+            !this.addressForm.controls.state.value,
+        ),
+        switchMap((pin) =>
+          this.http
+            .get<{ postalCode: string; city: string; state: string }>(`${API_URL}/pincode/${pin}`)
+            .pipe(catchError(() => EMPTY)),
+        ),
+        tap((address) =>
+          this.addressForm.patchValue(
+            { city: address.city, state: address.state },
+            { emitEvent: false },
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+    if (this.authenticated)
+      this.cartApi.getItems().subscribe({
+        next: (items) => {
+          this.items = items;
+          this.loading = false;
+        },
+        error: () => {
+          this.loading = false;
+          this.errorMessage = 'Could not load your bag.';
+        },
+      });
+    else this.loading = false;
+  }
+
+  login(): void {
+    this.router.navigate(['/login'], { queryParams: { returnUrl: '/checkout' } });
+  }
+
+  placeOrder(): void {
+    this.addressForm.markAllAsTouched();
+    if (!this.authenticated) {
+      this.errorMessage = 'Please login to place your order.';
+      return;
+    }
+    if (!this.items.length) {
+      this.errorMessage = 'Your bag is empty.';
+      return;
+    }
+    if (this.addressForm.invalid) return;
+    this.placingOrder = true;
+    this.orderApi.placeOrder(this.addressForm.getRawValue()).subscribe({
+      next: (saved) => {
+        this.cartApi.load();
+        this.router.navigate(['/order-confirmation', saved.id]);
+      },
+      error: () => {
+        this.placingOrder = false;
+        this.errorMessage = 'We could not place your order. Please try again.';
+      },
+    });
+  }
+}

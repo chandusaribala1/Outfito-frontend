@@ -1,0 +1,75 @@
+<section class="page-shell profile-page">
+  <span class="eyebrow">A place for your things</span>
+  <h1 class="section-heading">{{ wishlistMode ? 'My wishlist' : 'My profile' }}</h1>
+  @if (wishlistMode) {
+    @if (!auth.isAuthenticated) {
+      <div class="empty-state">
+        <h2>Please log in to see your wishlist.</h2>
+        <p>Your saved styles are linked to your account.</p>
+        <a
+          routerLink="/login"
+          [queryParams]="{ returnUrl: '/profile?tab=wishlist' }"
+          class="primary-button"
+          >Login</a
+        >
+      </div>
+    } @else {
+      <a class="back-profile" routerLink="/profile">← Back to profile</a>
+      @if (wishlist.savedProducts$ | async; as savedProducts) {
+        @if (savedProducts.length) {
+          <div class="wishlist-grid">
+            @for (product of savedProducts; track product.id) {
+              <app-product-card [product]="product" (addToCart)="addToCart($event)" />
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <h2>Save a style for later.</h2>
+            <p>Tap the heart on a product to keep it close.</p>
+            <a routerLink="/products" class="primary-button">Explore the collection</a>
+          </div>
+        }
+      }
+    }
+  } @else {
+    @if (auth.currentUser; as user) {
+      <div class="profile-card">
+        <div class="avatar">{{ user.fullName.slice(0, 1).toUpperCase() }}</div>
+        <div>
+          <p class="eyebrow">Welcome back</p>
+          <h2>{{ user.fullName }}</h2>
+          <p>{{ user.email }} · {{ user.mobile }}</p>
+        </div>
+        <button class="outline-button" type="button" (click)="logout()">Log out</button>
+      </div>
+    } @else {
+      <div class="profile-card guest-card">
+        <div class="avatar">♡</div>
+        <div>
+          <h2>Make it yours.</h2>
+          <p>Sign in to see your orders and keep your details together.</p>
+        </div>
+        <div class="profile-buttons">
+          <a routerLink="/login" class="primary-button">Login</a
+          ><a routerLink="/register" class="outline-button">Create account</a>
+        </div>
+      </div>
+    }
+    <div class="profile-links">
+      <a routerLink="/orders"
+        ><span><strong>My orders</strong><small>Track your recent purchases</small></span
+        ><i>↗</i></a
+      ><a routerLink="/profile" [queryParams]="{ tab: 'wishlist' }"
+        ><span><strong>My wishlist</strong><small>Styles you’ve saved for later</small></span
+        ><i>♡</i></a
+      ><a href="mailto:help@outfito.example"
+        ><span><strong>Help & support</strong><small>We’re here if you need us</small></span
+        ><i>↗</i></a
+      >
+    </div>
+    <p class="demo-note">
+      Passwords are stored hashed with BCrypt, and login uses a session cookie. This is still a
+      learning project.
+    </p>
+  }
+</section>

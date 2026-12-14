@@ -1,0 +1,127 @@
+.auth-page {
+  max-width: 1180px;
+  min-height: 620px;
+  margin: 35px auto;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+}
+.auth-art {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(140deg, #ddd6ca, #f0ece4 64%, #e2d8ca);
+  padding: 70px 9%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-art:after {
+  content: '';
+  position: absolute;
+  width: 320px;
+  height: 480px;
+  right: -65px;
+  bottom: -190px;
+  border: 1px solid #b39a7b66;
+  border-radius: 50%;
+  transform: rotate(35deg);
+}
+.auth-art h1 {
+  font: 500 clamp(48px, 6vw, 74px) / 1.04 var(--font-display);
+  margin: 20px 0;
+}
+.auth-art h1 em {
+  color: #94734d;
+}
+.auth-art p {
+  font-size: 12px;
+  color: #65605a;
+}
+.art-stamp {
+  position: absolute;
+  right: 50px;
+  top: 45px;
+  font: 600 44px var(--font-display);
+  color: #b5a58f;
+}
+.art-stamp span {
+  color: #bd925a;
+}
+.auth-form-wrap {
+  display: grid;
+  place-items: center;
+  background: #fff;
+  padding: 36px;
+}
+.auth-form {
+  width: min(390px, 100%);
+}
+.auth-form h2 {
+  font: 500 38px var(--font-display);
+  margin: 8px 0;
+}
+.form-intro {
+  font-size: 11px;
+  color: #777;
+  margin-bottom: 25px;
+}
+.auth-submit {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.auth-submit:disabled {
+  opacity: 0.6;
+}
+.switch-auth {
+  font-size: 11px;
+  text-align: center;
+  margin: 20px 0 11px;
+  color: #777;
+}
+.switch-auth a {
+  color: #8d6d44;
+  font-weight: 700;
+}
+.continue-auth {
+  display: block;
+  text-align: center;
+  color: #353334;
+  font-size: 10px;
+}
+.demo-disclaimer {
+  font-size: 9px;
+  color: #918c84;
+  text-align: center;
+  line-height: 1.6;
+  margin-top: 23px;
+}
+@media (max-width: 700px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+  }
+  .auth-art {
+    min-height: 240px;
+    padding: 35px 8%;
+  }
+  .auth-art h1 {
+    font-size: 44px;
+    margin: 10px 0;
+  }
+  .auth-art p {
+    margin: 0;
+  }
+  .art-stamp {
+    top: 22px;
+    right: 25px;
+  }
+  .auth-form-wrap {
+    padding: 38px 22px;
+  }
+  .auth-form {
+    max-width: 430px;
+  }
+}
