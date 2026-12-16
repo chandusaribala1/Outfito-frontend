@@ -1,39 +1,125 @@
-# Outfito — fashion shopping app
+# Outfito — Frontend
 
-Outfito is a responsive Angular 20 storefront connected to a Spring Boot 3.5.6 and PostgreSQL backend. The frontend remains in this folder; the API is in `outfito-backend/`.
+A responsive e-commerce storefront and role-based management application built with Angular. Outfito connects customers, vendors and administrators through a shared shopping and fulfilment platform.
 
-## Run the app
+[Backend repository](https://github.com/chandusaribala1/Outfito-Backend) · [Getting started](#getting-started) · [Features](#features)
 
-1. Install JDK 21 and PostgreSQL. Follow the database and environment setup in [`outfito-backend/README.md`](outfito-backend/README.md).
-2. Start the backend from `outfito-backend/` with `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
-3. In this folder, run `npm start` and open `http://localhost:4200`. The API listens at `http://localhost:8080`.
+## Features
 
-Run `npm run build` to create a production build. Run frontend specs with `npm test -- --watch=false --browsers=ChromeHeadless` when Chrome is installed.
+| Customer | Vendor | Administrator |
+| --- | --- | --- |
+| Browse, search and filter products | Manage own product catalogue | Manage vendors and products |
+| Product details, wishlist and shopping bag | Upload product images and manage stock | Monitor platform orders |
+| Checkout and order history | Track orders and update delivery dates | Update order status |
+| Delivery tracking, return and replacement requests | Sales and order reports | Platform dashboard |
+| Restock notifications | View item-level stock | Role-based management |
 
-## Shopping flows
+Guests can explore the catalogue without signing in. Account-specific actions require authentication. Payment processing is simulated for development.
 
-Guests can browse, search, filter, view product details, and use the pincode helper. Sign in or create an account to save products, manage a bag, check out, and view order history. The backend calculates totals, validates stock, simulates payment, and clears the bag as part of order placement.
+## Technology stack
 
-## Recent implementation notes
+| Technology | Purpose |
+| --- | --- |
+| Angular 20.3 | Component-based frontend |
+| TypeScript 5.9 | Typed application logic |
+| RxJS 7.8 | Reactive HTTP and asynchronous operations |
+| Bootstrap 5.3, HTML, CSS/SCSS | Responsive interface |
+| Angular Router | Navigation |
+| Angular Reactive Forms | Input validation |
+| Jasmine and Karma | Frontend testing |
 
-- Home, catalogue, and product detail routes are public and do not call `/auth/me` during startup. Session restoration happens when a protected route is entered; Spring Security and role guards remain active.
-- Catalogue loads observe both route and query parameters, reset the actual product-grid and filter scroll containers, and ignore stale requests with RxJS `switchMap`. A route-scoped flex layout uses the header's real height instead of fixed pixel subtraction; Home keeps normal document scrolling while the header stays sticky, and product listings and portals scroll inside their content areas. The product grid and filter rail scroll independently.
-- Product cards support pointer and keyboard navigation while wishlist, size, add-to-bag and notify controls keep independent behavior. Product and cart API models require `stockQuantity`; the customer API service validates it so a missing field cannot silently become zero stock. A shared stock-status component shows In Stock, Few Items Left (1–5), and Out of Stock across catalogue cards, details, the bag and portals.
-- Checkout uses the existing mock payment boundary. Order placement locks product rows in deterministic order, validates aggregate quantities, saves the order and stock changes transactionally, and clears the bag only after payment succeeds. Cancellation restores stock once. Stock is shared across customers; active customer, vendor and admin inventory views refresh on focus and every 30 seconds, and stock lists fetch again when revisited. Admin edits remain intact during background refresh. Stock alerts are deduplicated and appear in the customer notification inbox after inventory returns.
-- Vendor delivery duration is validated and used to snapshot expected order-item dates at checkout (checkout day counts as day one). Vendor and admin delivery updates record actual delivery dates. Customer return and replacement requests are limited to seven calendar days after delivery and are visible with each vendor order item.
-- Vendor and admin portals share the dashboard layout, charts, KPI styling and table patterns. Orders use server-side Spring Data pagination; inventory and order status changes use role-checked API endpoints. Reports show selected-day order and paid-sales KPIs.
+## Architecture
 
-For an existing database, apply `outfito-backend/database/06_delivery_and_order_pages.sql` followed by `outfito-backend/database/07_stock_notifications_and_returns.sql` to the configured application schema before starting the backend. Both migrations are additive; the first backfills expected and delivered dates, while the second adds stock-alert storage and nullable order-item links for existing return/replacement records. The backend uses `ddl-auto=validate`, so apply the scripts once before deployment and retain the existing records.
+```mermaid
+flowchart LR
+    U[Customer / Vendor / Admin] --> A[Angular application]
+    A --> S[HTTP services and auth interceptor]
+    S --> B[Spring Boot REST API]
+    B --> D[(PostgreSQL)]
+    B --> I[Product image storage]
+```
 
-Known scope limits: payment continues through the existing mock payment client, without separate COD, UPI, debit-card or Pay Later selection. Customer address-book CRUD and last-used-address selection are not part of this update. Inventory is tracked per product because the existing schema has no size-specific stock field. Search matches the persisted name, brand, category, subcategory and description fields; there is no separate product-tags column.
+The frontend handles presentation, navigation and user interaction. The backend owns authorization, pricing, stock validation and order persistence.
 
-## Learning map
+## Getting started
 
-- `src/app/features/` contains the page components; each page has separate TypeScript, HTML and CSS files.
-- `src/app/shared/product-card/` demonstrates parent-to-child `@Input()` and child-to-parent `@Output()` communication.
-- `src/app/core/services/` contains HTTP services; the auth interceptor sends the session cookie with API requests.
-- `src/app/models/` defines the API response shapes.
-- Reactive forms validate login, registration and delivery address fields.
-- Public home and product pages do not restore a session on startup. Entering a protected route such as Profile triggers session restoration through the existing route guard; customer bag and wishlist data load after an authenticated customer session is known.
+### Prerequisites
 
-Product image paths are stored in PostgreSQL and point to local files in `public/images/` (for example, `/images/textured-oxford-shirt.jpg`). The homepage carousel uses that folder too.
+- Node.js 22.12 or later within the 22.x series and npm
+- Git
+- Running Outfito backend with its PostgreSQL database configured
+
+### Installation
+
+```bash
+git clone https://github.com/chandusaribala1/Outfito-frontend.git
+cd Outfito-frontend
+npm ci
+npm start
+```
+
+Open http://localhost:4200. The backend API is expected at http://localhost:8080/api. Start the backend using its own README before testing shopping flows.
+
+## Project structure
+
+```text
+Outfito-frontend/
+├── public/                 # Public assets and catalogue images
+├── src/
+│   └── app/
+│       ├── core/services/  # API communication and shared services
+│       ├── features/       # Application pages and role-specific views
+│       ├── models/         # Typed API data contracts
+│       └── shared/         # Reusable UI, including product-card
+├── angular.json
+├── package.json
+└── README.md
+```
+
+## Application design
+
+- Shared product cards use component inputs and outputs to communicate with parent views.
+- HTTP services separate API communication from presentation logic.
+- Reactive forms validate registration, login and delivery information.
+- The authentication interceptor includes session credentials with relevant requests. The header restores account state and synchronizes the bag and wishlist.
+- Public assets and backend-served product images should be referenced through their configured URLs rather than hardcoded machine-specific paths.
+
+## Shopping workflow
+
+```mermaid
+flowchart TD
+    A[Browse products] --> B[Select product and size if applicable]
+    B --> C[Shopping bag]
+    C --> D[Sign in and enter delivery details]
+    D --> E[Checkout]
+    E --> F[Backend validates stock and processes mock payment]
+    F --> G[Order history and tracking]
+```
+
+## Build and testing
+
+```bash
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
+```
+
+Chrome must be installed for the headless test command. The production build is written to the output directory configured in `angular.json`.
+
+## Troubleshooting
+
+| Issue | Check |
+| --- | --- |
+| API requests fail | Backend is running on port 8080 |
+| CORS or session errors | Backend allows the frontend origin and credentialed requests |
+| Images do not display | Image URL, backend upload configuration and file availability |
+| Checkout fails | Authentication, stock availability and backend response |
+
+## Roadmap
+
+- Broader multi-category catalogue and icon-based navigation
+- Enhanced category-aware search and bulk catalogue import
+- Further accessibility and performance improvements
+
+## Author
+
+Chandana Saribali — [GitHub](https://github.com/chandusaribala1)
