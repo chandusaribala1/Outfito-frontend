@@ -26,6 +26,9 @@
     </div>
   }
   @if (authenticated && !loading && items.length) {
+    @if (hasUnavailableQuantity) {
+      <p class="error-message">Some bag quantities are no longer available. Update the bag before placing this order.</p>
+    }
     <div class="checkout-layout">
       <form class="address-card" [formGroup]="addressForm" (ngSubmit)="placeOrder()">
         <h2>Delivery details</h2>
@@ -81,7 +84,7 @@
         @if (errorMessage) {
           <p class="error-message">{{ errorMessage }}</p>
         }
-        <button type="submit" class="primary-button place-order" [disabled]="placingOrder">
+        <button type="submit" class="primary-button place-order" [disabled]="placingOrder || hasUnavailableQuantity">
           {{ placingOrder ? 'Placing order…' : 'Place order' }} <span>↗</span>
         </button>
       </form>
@@ -92,7 +95,7 @@
             <img [src]="item.image" [alt]="item.name" />
             <div>
               <strong>{{ item.name }}</strong
-              ><small>Size {{ item.size }} · Qty {{ item.quantity }}</small>
+              ><small>Size {{ item.size }} · Qty {{ item.quantity }}</small><app-stock-status [availableQuantity]="item.stockQuantity" [showQuantity]="true" />
             </div>
             <span>{{ item.salePrice * item.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
           </div>

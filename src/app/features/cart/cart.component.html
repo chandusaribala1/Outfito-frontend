@@ -41,6 +41,7 @@
                 item.name
               }}</a
               ><span class="cart-meta">Size: {{ item.size }} · {{ item.category }}</span>
+              <app-stock-status [availableQuantity]="item.stockQuantity" [showQuantity]="true" />
               <div class="qty-stepper">
                 <button
                   type="button"
@@ -88,7 +89,7 @@
         <div class="summary-row total-row">
           <strong>Total</strong><strong>{{ total | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
         </div>
-        <a routerLink="/checkout" class="primary-button checkout-button">Buy<span>↗</span></a
+        <a routerLink="/checkout" class="primary-button checkout-button" [class.disabled]="hasUnavailableQuantity" [attr.aria-disabled]="hasUnavailableQuantity" (click)="hasUnavailableQuantity ? $event.preventDefault() : null">Buy<span>↗</span></a
         ><small>Taxes included. Delivery is calculated at checkout.</small>
       </aside>
     </div>

@@ -16,7 +16,7 @@ export interface TableAction {
     <button
       *ngFor="let item of actions"
       type="button"
-      [class]="item.variant || ''"
+      [class]="item.variant || actionVariant(item.key)"
       [disabled]="item.disabled"
       (click)="selected.emit(item.key)"
     >
@@ -42,4 +42,8 @@ export interface TableAction {
 export class TableActionsComponent {
   @Input() actions: TableAction[] = [];
   @Output() selected = new EventEmitter<string>();
+
+  actionVariant(key: string): string {
+    return key.toLowerCase() === 'delete' ? 'danger-button' : 'outline-button';
+  }
 }

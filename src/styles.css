@@ -9,7 +9,6 @@
   --surface: #ffffff;
   --shadow-soft: 0 14px 36px rgba(50, 33, 90, 0.08);
   --shadow-hover: 0 20px 44px rgba(50, 33, 90, 0.15);
-  --holiday-green: #17613f;
 
   --font-brand: 'Outfit', Arial, sans-serif;
   --font-heading: 'Outfit', Arial, sans-serif;
@@ -50,24 +49,6 @@ html {
 .offers-now {
   display: inline-block;
   color: #b88016;
-  animation: offers-blink 3.4s ease-in-out infinite;
-}
-@keyframes offers-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-.christmas-offer {
-  background: #17613f;
-  color: #fff9ea;
-  text-align: center;
-}
-.christmas-offer .offers-now {
-  color: #ffdf91;
 }
 .role-header {
   display: flex;
@@ -90,6 +71,40 @@ html {
 
 body {
   font-size: var(--type-small);
+}
+
+/* Route-scoped viewport layouts. The header keeps its natural responsive height. */
+app-root:has(app-products),
+app-root:has(app-dashboard-layout) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+app-root:has(app-products) app-footer,
+app-root:has(app-dashboard-layout) app-footer {
+  display: none;
+}
+
+.app-main:has(app-products),
+.app-main:has(app-dashboard-layout) {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-main:has(app-products) > router-outlet + *,
+.app-main:has(app-dashboard-layout) > router-outlet + * {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+app-dashboard-layout {
+  display: block;
+  height: 100%;
+  min-height: 0;
 }
 
 h1,
@@ -350,8 +365,10 @@ a {
   outline-offset: 3px;
 }
 .app-main {
-  min-height: 55vh;
-  overflow: clip;
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
 }
 .page-shell {
   max-width: 1360px;
@@ -368,6 +385,7 @@ a {
 /* Shared controls and form fields */
 body .primary-button,
 body .dark-button,
+body .danger-button,
 body .outline-button,
 body .auth-submit,
 body .checkout-button,
@@ -392,8 +410,15 @@ body .outline-button {
   color: #6040b1;
   box-shadow: none;
 }
+body .danger-button {
+  border: 1px solid #f4c6cc;
+  background: linear-gradient(115deg, #fff, #fff4f5);
+  color: #a52d40;
+  box-shadow: none;
+}
 body .primary-button:hover,
 body .dark-button:hover,
+body .danger-button:hover,
 body .outline-button:hover,
 body .auth-submit:hover,
 body .checkout-button:hover,
@@ -407,6 +432,11 @@ body .add-button:hover {
 body .outline-button:hover {
   color: #6040b1;
   background: #f5f0ff;
+}
+body .danger-button:hover {
+  color: #8f2033;
+  background: #ffe8eb;
+  border-color: #e79aa5;
 }
 body .form-field input,
 body .form-field textarea,
@@ -453,8 +483,8 @@ body .error-message {
   backdrop-filter: blur(14px);
 }
 .promo-strip {
-  background: linear-gradient(90deg, #5433ac, #a844b7, #e26f94);
-  color: #fff;
+  background: #171719;
+  color: #f4f0e9;
   padding: 9px 16px;
   letter-spacing: 0.04em;
 }
@@ -483,6 +513,12 @@ body .error-message {
   border: 1px solid #e8e1f2;
   background: #f8f6fc;
   border-radius: 13px;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+
 }
 .header-actions a {
   width: 40px;
@@ -759,6 +795,39 @@ body .error-message {
   border-radius: 12px;
   background: linear-gradient(120deg, #5336ae, #a54fc2);
   box-shadow: var(--shadow-hover);
+}
+.stock-alerts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1200;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+}
+.stock-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #9bd4b0;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #e5fff0, #fff);
+  box-shadow: 0 12px 36px #17362830;
+}
+.stock-alert a {
+  color: #17613f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.stock-alert button {
+  border: 0;
+  background: transparent;
+  color: #426251;
+  font-size: 20px;
+  cursor: pointer;
 }
 .empty-state {
   border: 1px dashed #d9cfee;

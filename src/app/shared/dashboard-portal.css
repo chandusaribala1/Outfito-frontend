@@ -17,10 +17,14 @@ app-dashboard-layout {
 .portal-layout {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 28px;
   width: min(1440px, calc(100% - 48px));
-  min-height: 70vh;
+  height: calc(100% - 48px);
+  min-height: 100%;
+  min-width:100%;
   margin: 24px auto;
+  margin-top: 0px;
   padding: 28px;
   overflow: hidden;
   border: 1px solid var(--portal-border);
@@ -95,8 +99,26 @@ app-dashboard-layout {
 
 .portal-content {
   min-width: 0;
+  min-height: 0;
   padding: 0 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
+
+.vendor-report-heading { position: sticky; top: 0; z-index: 6; }
+.portal-content .vendor-heading,
+.portal-content .admin-heading,
+.portal-content .portal-heading { position: sticky; top: 0; z-index: 5; }
+.report-kpis { display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 10px; width: min(560px, 62%); }
+.report-kpis .metric-card { padding: 14px; }
+.report-kpis .metric-card > strong { font-size: 1.2rem; }
+.bar-fill-sales { background: linear-gradient(0deg, #8b5cf6, #ec4899); }
+.vendor-report-page .bar-fill { animation: none; }
+.admin-report-trends .bar-fill { animation: none; }
+.bar-column strong { min-height: 1.2em; font-size: 10px; font-variant-numeric: tabular-nums; }
 
 .portal-content > router-outlet + *,
 .portal-page,
@@ -449,6 +471,8 @@ app-dashboard-layout {
   border-color: #6fa9d2;
   background: #eef8ff;
 }
+.admin-stock-input { width: 86px; margin-right: 8px; padding: 8px; border: 1px solid var(--portal-border); border-radius: 8px; }
+.admin-pagination { justify-content: flex-end; margin-top: 16px; }
 
 .admin-date,
 .vendor-date {
@@ -738,15 +762,20 @@ app-dashboard-layout {
 @media (max-width: 680px) {
   .portal-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 16px;
     width: calc(100% - 20px);
     min-height: 0;
+    height: calc(100% - 20px);
     margin: 10px auto;
     padding: 12px;
     border-radius: 20px;
   }
 
   .portal-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 7;
     padding: 14px;
     border-radius: 16px;
   }
@@ -780,7 +809,13 @@ app-dashboard-layout {
 
   .portal-content {
     padding: 0 2px;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
+
+  .report-kpis { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vendor-report-heading { display: grid; }
 
   .portal-heading,
   .admin-heading,

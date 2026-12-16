@@ -32,18 +32,34 @@
       </header>
       <div class="order-items">
         @for (item of order.items; track item.id) {
-          <div class="order-item">
+          <article class="order-item order-item-card" role="button" tabindex="0" (click)="toggleItem(item.id)" (keydown.enter)="toggleItem(item.id)">
             <img [src]="item.image || '/images/product-fallback.svg'" [alt]="item.name" />
             <div>
-              <strong>{{ item.brand }}</strong
-              ><span>{{ item.name }}</span
+              <strong class="expected-date">{{ item.trackingStatus === 'DELIVERED' && item.deliveredAt ? 'Delivered ' + (item.deliveredAt | date: 'd MMM y' : 'UTC') : 'Expected ' + (item.expectedDeliveryDate | date: 'd MMM y' : 'UTC') }}</strong>
+              <span>{{ item.brand }} · {{ item.name }}</span
               ><small
                 >Size {{ item.size }} · Qty {{ item.quantity }} · Tracking:
                 {{ item.trackingStatus }}</small
               >
+              @if (selectedItemId === item.id) {
+                <div class="item-details" (click)="$event.stopPropagation()">
+                  <span>Price: {{ item.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span>Payment: {{ order.paymentStatus }}</span>
+                  <span>Delivery address: {{ order.address.fullName }}, {{ order.address.addressLine }}, {{ order.address.city }} {{ order.address.postalCode }}</span>
+                  <span>Tracking: {{ item.trackingStatus }}</span>
+                  @if (item.returnRequestStatus) { <span>Return: {{ item.returnRequestStatus }}</span> }
+                  @if (item.replacementRequestStatus) { <span>Replacement: {{ item.replacementRequestStatus }}</span> }
+                  @if (canRequestService(item)) {
+                    <div class="item-service-actions">
+                      <button type="button" (click)="$event.stopPropagation(); requestService(order, item, 'return')">Return item</button>
+                      <button type="button" (click)="$event.stopPropagation(); requestService(order, item, 'replacement')">Replace item</button>
+                    </div>
+                  }
+                </div>
+              }
             </div>
             <b>{{ item.salePrice * item.quantity | currency: 'INR' : 'symbol' : '1.0-0' }}</b>
-          </div>
+          </article>
         }
       </div>
       <footer>
@@ -55,4 +71,5 @@
       </footer>
     </article>
   }
+  @if (serviceMessage) { <p class="success-message" aria-live="polite">{{ serviceMessage }}</p> }
 </section>

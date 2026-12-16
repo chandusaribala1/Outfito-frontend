@@ -20,4 +20,10 @@ export class OrderService {
   cancelOrder(id: string | number): Observable<Order> {
     return this.http.put<Order>(`${this.apiUrl}/${id}/cancel`, {});
   }
+  requestReturn(orderId: string | number, itemId: number) {
+    return this.http.post<{ status: string }>(`${this.apiUrl}/${orderId}/items/${itemId}/return`, {});
+  }
+  requestReplacement(orderId: string | number, itemId: number) {
+    return this.http.post<{ status: string }>(`${this.apiUrl}/${orderId}/items/${itemId}/replacement`, {});
+  }
 }

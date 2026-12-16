@@ -47,6 +47,12 @@
   padding: 14px 0;
   border-bottom: 1px solid #eeece8;
 }
+.order-item-card { cursor: pointer; transition: background-color .18s ease, transform .18s ease; }
+.order-item-card:hover { background: #faf8ff; transform: translateY(-1px); }
+.order-item div strong.expected-date { color: #21815e; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.item-details { grid-column: 1 / -1; display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: #f2efff; color: #433c59; font-size: 11px; }
+.item-service-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.item-service-actions button { border: 1px solid #8cbda5; border-radius: 8px; padding: 8px 12px; color: #17613f; background: #effbf4; cursor: pointer; }
 .order-item img {
   width: 62px;
   height: 75px;

@@ -2,7 +2,7 @@
   @if (user.role === 'CUSTOMER') {
     <ng-container *ngTemplateOutlet="customerFooter"></ng-container>
   }
-} @else if (sessionChecked) {
+} @else {
   <ng-container *ngTemplateOutlet="customerFooter"></ng-container>
 }
 <ng-template #customerFooter>

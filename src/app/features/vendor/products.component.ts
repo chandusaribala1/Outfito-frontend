@@ -1,13 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { VendorProduct, VendorService } from '../../core/services/vendor.service';
 import { ActionButtonComponent } from '../../shared/action-button.component';
 import { TableAction, TableActionsComponent } from '../../shared/table-actions.component';
+import { StockStatusComponent } from '../../shared/stock-status.component';
+import { ProductService } from '../../core/services/product.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, ActionButtonComponent, TableActionsComponent],
+  imports: [CommonModule, ActionButtonComponent, TableActionsComponent, StockStatusComponent],
   template: `<section>
     <header class="vendor-heading">
       <div>
@@ -44,7 +47,7 @@ import { TableAction, TableActionsComponent } from '../../shared/table-actions.c
                 </td>
                 <td>{{ product.price | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
                 <td>{{ product.salePrice | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
-                <td>{{ product.stockQuantity }}</td>
+                <td>{{ product.stockQuantity }}<br /><app-stock-status [availableQuantity]="product.stockQuantity" [showQuantity]="false" /></td>
                 <td>
                   <app-table-actions
                     [actions]="productActions"
@@ -67,8 +70,10 @@ import { TableAction, TableActionsComponent } from '../../shared/table-actions.c
 })
 export class VendorProductsComponent implements OnInit {
   private readonly api = inject(VendorService);
+  private readonly productsApi = inject(ProductService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   products: VendorProduct[] = [];
   error = '';
   notice = '';
@@ -77,8 +82,13 @@ export class VendorProductsComponent implements OnInit {
     { key: 'delete', label: 'Delete' },
   ];
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe((params) => (this.notice = params.get('message') || ''));
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => (this.notice = params.get('message') || ''));
     this.load();
+    this.productsApi.inventoryRefresh$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load());
   }
   load(): void {
     this.api.products().subscribe({

@@ -1,37 +1,72 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ProductService } from '../../core/services/product.service';
 import { CartService } from '../../core/services/cart.service';
 import { Product } from '../../models/product.model';
+import { DeliveryInformationComponent } from '../../shared/delivery-information.component';
+import { StockStatusComponent } from '../../shared/stock-status.component';
+import { StockNotificationService } from '../../core/services/stock-notification.service';
+import { catchError, distinctUntilChanged, filter, map, merge, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-product-details',
   standalone: true,
-  imports: [CurrencyPipe, DecimalPipe, RouterLink],
+  imports: [CurrencyPipe, DecimalPipe, RouterLink, DeliveryInformationComponent, StockStatusComponent],
   templateUrl: './product-details.component.html',
   styleUrl: './product-details.component.css',
 })
 export class ProductDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly productsApi = inject(ProductService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cartApi = inject(CartService);
+  private readonly stockNotifications = inject(StockNotificationService);
   product?: Product;
+  loading = true;
   selectedSize = '';
   message = '';
   errorMessage = '';
+  notificationMessage = '';
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-    this.productsApi.getProduct(id).subscribe({
-      next: (product) => (this.product = product),
-      error: () =>
-        (this.errorMessage = 'This product could not be found. Try browsing the collection.'),
-    });
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id')),
+        filter((id): id is string => id !== null && id.length > 0),
+        distinctUntilChanged(),
+        switchMap((id) => {
+          this.loading = true;
+          this.product = undefined;
+          this.selectedSize = '';
+          this.message = '';
+          this.errorMessage = '';
+          this.notificationMessage = '';
+          return merge(of('route' as const), this.productsApi.inventoryRefresh$).pipe(
+            switchMap((reason) =>
+              this.productsApi.getProduct(id).pipe(
+                map((product) => ({ product, reason })),
+                catchError(() => of({ product: null, reason })),
+              ),
+            ),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ product, reason }) => {
+        this.loading = false;
+        if (product) {
+          this.product = product;
+          this.errorMessage = '';
+        } else if (reason === 'route' || !this.product) {
+          this.product = undefined;
+          this.errorMessage = 'Product details or inventory could not be loaded. Try browsing the collection.';
+        }
+      });
   }
 
   addToCart(): void {
@@ -39,7 +74,7 @@ export class ProductDetailsComponent implements OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    if (!this.product || !this.selectedSize) {
+    if (!this.product || !this.selectedSize || this.product.stockQuantity <= 0) {
       this.errorMessage = 'Please choose a size before adding this item.';
       return;
     }
@@ -52,6 +87,18 @@ export class ProductDetailsComponent implements OnInit {
       error: () =>
         (this.errorMessage =
           'Could not add this item. Check that the backend is running on port 8080.'),
+    });
+  }
+
+  notifyMe(): void {
+    if (!this.product) return;
+    if (!this.auth.isAuthenticated) {
+      this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+    this.stockNotifications.subscribe(this.product.id).subscribe({
+      next: ({ message }) => (this.notificationMessage = message),
+      error: (error) => (this.notificationMessage = error.error?.message || 'Could not save notification.'),
     });
   }
 

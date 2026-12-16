@@ -1,5 +1,5 @@
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -10,11 +10,6 @@ import { AuthService } from '../../core/services/auth.service';
   templateUrl: './footer.component.html',
   styleUrl: './footer.component.css',
 })
-export class FooterComponent implements OnInit {
+export class FooterComponent {
   readonly currentUser$ = inject(AuthService).currentUser$;
-  private readonly auth = inject(AuthService);
-  sessionChecked = false;
-  ngOnInit(): void {
-    this.auth.restoreSession().subscribe(() => (this.sessionChecked = true));
-  }
 }

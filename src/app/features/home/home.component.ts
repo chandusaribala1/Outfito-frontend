@@ -1,4 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Product } from '../../models/product.model';
 import { CurrencyPipe } from '@angular/common';
 import { ProductService } from '../../core/services/product.service';
@@ -7,6 +8,7 @@ import { ProductCardComponent } from '../../shared/product-card/product-card.com
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { PromoCarouselComponent } from '../../shared/promo-carousel/promo-carousel.component';
+import { catchError, map, merge, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -17,6 +19,7 @@ import { PromoCarouselComponent } from '../../shared/promo-carousel/promo-carous
 })
 export class HomeComponent implements OnInit {
   private readonly productsApi = inject(ProductService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cartApi = inject(CartService);
@@ -25,17 +28,26 @@ export class HomeComponent implements OnInit {
   loading = true;
 
   ngOnInit(): void {
-    this.productsApi.getProducts().subscribe({
-      next: (products) => {
-        this.products = products;
+    merge(of('initial' as const), this.productsApi.inventoryRefresh$)
+      .pipe(
+        switchMap((reason) =>
+          this.productsApi.getProducts().pipe(
+            map((products) => ({ products, reason })),
+            catchError(() => of({ products: null, reason })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ products, reason }) => {
         this.loading = false;
-      },
-      error: () => {
-        this.loading = false;
-        this.message =
-          'We could not load the collection. Check that the backend is running on port 8080.';
-      },
-    });
+        if (products) {
+          this.products = products;
+          this.message = '';
+        } else if (reason === 'initial') {
+          this.message =
+            'We could not load the collection. Check that the backend is running on port 8080.';
+        }
+      });
   }
 
   get trending(): Product[] {

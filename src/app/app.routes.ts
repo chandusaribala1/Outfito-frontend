@@ -3,8 +3,6 @@ import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
 import {
   customerGuard,
-  landingGuard,
-  shopGuard,
   vendorApprovedGuard,
   vendorStatusGuard,
 } from './core/guards/role.guard';
@@ -12,28 +10,24 @@ import {
 export const routes: Routes = [
   {
     path: '',
-    canActivate: [landingGuard],
     loadComponent: () =>
       import('./features/home/home.component').then((module) => module.HomeComponent),
     title: 'Outfito · Everyday style',
   },
   {
     path: 'products',
-    canActivate: [shopGuard],
     loadComponent: () =>
       import('./features/products/products.component').then((module) => module.ProductsComponent),
     title: 'Shop all styles · Outfito',
   },
   {
     path: 'category/:name',
-    canActivate: [shopGuard],
     loadComponent: () =>
       import('./features/products/products.component').then((module) => module.ProductsComponent),
     title: 'Shop the edit · Outfito',
   },
   {
     path: 'product/:id',
-    canActivate: [shopGuard],
     loadComponent: () =>
       import('./features/product-details/product-details.component').then(
         (module) => module.ProductDetailsComponent,
@@ -107,6 +101,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/reports.component').then((m) => m.AdminReportsComponent),
         title: 'Daily reports · Outfito',
+      },
+      {
+        path: 'orders',
+        loadComponent: () => import('./features/admin/orders.component').then((m) => m.AdminOrdersComponent),
+        title: 'Platform orders · Outfito',
+      },
+      {
+        path: 'products',
+        loadComponent: () => import('./features/admin/products.component').then((m) => m.AdminProductsComponent),
+        title: 'Product inventory · Outfito',
       },
       {
         path: 'vendors',

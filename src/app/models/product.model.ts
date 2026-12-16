@@ -12,4 +12,6 @@ export interface Product {
   image: string;
   isNew?: boolean;
   featured?: boolean;
+  deliveryDays?: number;
+  stockQuantity: number;
 }

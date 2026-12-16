@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '../config/api.config';
+import { PageResult } from '../../models/page.model';
 
 export interface VendorStatus {
   id: number;
@@ -30,6 +31,7 @@ export interface VendorProduct {
   sizes: string[];
   image: string;
   stockQuantity: number;
+  deliveryDays: number;
 }
 export interface VendorProductData extends VendorProduct {}
 export interface VendorOrderItem {
@@ -42,6 +44,11 @@ export interface VendorOrderItem {
   size: string;
   quantity: number;
   trackingStatus: string;
+  expectedDeliveryDate: string | null;
+  deliveredAt: string | null;
+  returnRequestStatus: string | null;
+  replacementRequestStatus: string | null;
+  currentStock: number | null;
 }
 export interface VendorOrder {
   id: number;
@@ -58,6 +65,7 @@ export interface VendorOrder {
   items: VendorOrderItem[];
   salesAmount: number;
 }
+export type VendorOrderPage = PageResult<VendorOrder>;
 
 @Injectable({ providedIn: 'root' })
 export class VendorService {
@@ -99,12 +107,17 @@ export class VendorService {
   deleteProduct(id: string) {
     return this.http.delete<void>(`${this.base}/products/${id}`);
   }
-  orders() {
-    return this.http.get<VendorOrder[]>(`${this.base}/orders`);
+  orders(page = 0, size = 10) {
+    return this.http.get<VendorOrderPage>(`${this.base}/orders`, { params: { page, size } });
   }
   updateTracking(orderId: number, itemId: number, status: string) {
     return this.http.patch<VendorOrder>(`${this.base}/orders/${orderId}/items/${itemId}/tracking`, {
       status,
     });
+  }
+  updateExpectedDelivery(orderId: number, itemId: number, date: string) {
+    return this.http.patch<VendorOrder>(
+      `${this.base}/orders/${orderId}/items/${itemId}/delivery-date`, { date },
+    );
   }
 }

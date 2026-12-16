@@ -9,12 +9,14 @@ import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../models/cart.model';
 import { API_URL } from '../../core/config/api.config';
-import { catchError, EMPTY, filter, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, filter, map, merge, of, switchMap, tap } from 'rxjs';
+import { ProductService } from '../../core/services/product.service';
+import { StockStatusComponent } from '../../shared/stock-status.component';
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, StockStatusComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.css',
 })
@@ -24,6 +26,7 @@ export class CheckoutComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly cartApi = inject(CartService);
+  private readonly productsApi = inject(ProductService);
   private readonly orderApi = inject(OrderService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -52,6 +55,9 @@ export class CheckoutComponent implements OnInit {
   get total(): number {
     return this.subtotal + this.shipping;
   }
+  get hasUnavailableQuantity(): boolean {
+    return this.items.some((item) => item.quantity > item.stockQuantity || item.stockQuantity <= 0);
+  }
 
   ngOnInit(): void {
     const user = this.auth.currentUser;
@@ -78,18 +84,26 @@ export class CheckoutComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
-    if (this.authenticated)
-      this.cartApi.getItems().subscribe({
-        next: (items) => {
-          this.items = items;
+    if (this.authenticated) {
+      merge(
+        of('initial' as const),
+        this.productsApi.inventoryRefresh$.pipe(filter(() => !this.placingOrder)),
+      )
+        .pipe(
+          switchMap((reason) =>
+            this.cartApi.getItems().pipe(
+              map((items) => ({ items, reason })),
+              catchError(() => of({ items: null, reason })),
+            ),
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(({ items, reason }) => {
           this.loading = false;
-        },
-        error: () => {
-          this.loading = false;
-          this.errorMessage = 'Could not load your bag.';
-        },
-      });
-    else this.loading = false;
+          if (items) this.items = items;
+          else if (reason === 'initial') this.errorMessage = 'Could not load your bag.';
+        });
+    } else this.loading = false;
   }
 
   login(): void {
@@ -113,9 +127,9 @@ export class CheckoutComponent implements OnInit {
         this.cartApi.load();
         this.router.navigate(['/order-confirmation', saved.id]);
       },
-      error: () => {
+      error: (error) => {
         this.placingOrder = false;
-        this.errorMessage = 'We could not place your order. Please try again.';
+        this.errorMessage = error.error?.message || 'We could not place your order. Please try again.';
       },
     });
   }

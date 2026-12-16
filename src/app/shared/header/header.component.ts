@@ -6,6 +6,8 @@ import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { CartService } from '../../core/services/cart.service';
 import { AuthService } from '../../core/services/auth.service';
 import { WishlistService } from '../../core/services/wishlist.service';
+import { StockAvailabilityNotification, StockNotificationService } from '../../core/services/stock-notification.service';
+import { catchError, interval, of, startWith, switchMap } from 'rxjs';
 
 interface CategoryColumn {
   title: string;
@@ -25,12 +27,14 @@ export class HeaderComponent implements OnInit {
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly wishlist = inject(WishlistService);
+  private readonly stockNotifications = inject(StockNotificationService);
   readonly cartCount$ = this.cart.count$;
   readonly currentUser$ = this.auth.currentUser$;
+  stockAlerts: StockAvailabilityNotification[] = [];
   searchText = '';
-  sessionChecked = false;
   menuOpen = false;
-  openCategory = '';
+  openCategory = 'Men';
+  categoryMenuOpen = false;
   readonly categoryColumns: Record<string, CategoryColumn[]> = {
     Men: [
       { title: 'Clothing', items: ['Shirts', 'T-shirts', 'Jeans', 'Trousers', 'Jackets'] },
@@ -60,33 +64,58 @@ export class HeaderComponent implements OnInit {
         this.wishlist.clearLocal();
       }
     });
-    this.auth.restoreSession().subscribe(() => (this.sessionChecked = true));
+    this.auth.currentUser$
+      .pipe(
+        switchMap((user) => user?.role === 'CUSTOMER'
+          ? interval(30000).pipe(startWith(0), switchMap(() => this.stockNotifications.unread().pipe(catchError(() => of([])))))
+          : of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((alerts) => (this.stockAlerts = alerts));
   }
 
   search(): void {
     const search = this.searchText.trim();
     this.router.navigate(['/products'], { queryParams: search ? { search } : {} });
-    this.menuOpen = false;
+    this.closeMenu();
   }
 
   closeMenu(): void {
     this.menuOpen = false;
-    this.openCategory = '';
+    this.categoryMenuOpen = false;
+  }
+  toggleNavigation(): void {
+    this.menuOpen = !this.menuOpen;
+    if (!this.menuOpen) this.categoryMenuOpen = false;
   }
   logout(): void {
     this.auth.logout().subscribe(() => this.router.navigate(['/login']));
   }
   toggleCategory(category: string): void {
-    this.openCategory = this.menuOpen && this.openCategory === category ? '' : category;
+    if (this.categoryMenuOpen && this.openCategory === category) {
+      this.categoryMenuOpen = false;
+      return;
+    }
+    this.openCategory = category;
+    this.categoryMenuOpen = true;
   }
   openCategoryMenu(category: string): void {
     this.openCategory = category;
+    this.categoryMenuOpen = true;
   }
 
-  closeCategoryMenu(event: FocusEvent, category: string): void {
-    const current = event.currentTarget as HTMLElement;
-    const next = event.relatedTarget as Node | null;
-    if (next && current.contains(next)) return;
-    if (this.openCategory === category) this.openCategory = '';
+  closeCategoryMenu(event?: FocusEvent): void {
+    if (event) {
+      const current = event.currentTarget as HTMLElement;
+      const next = event.relatedTarget as Node | null;
+      if (next && current.contains(next)) return;
+    }
+    this.categoryMenuOpen = false;
+  }
+
+  dismissStockAlert(alert: StockAvailabilityNotification): void {
+    this.stockNotifications.markRead(alert.id).subscribe(() => {
+      this.stockAlerts = this.stockAlerts.filter((item) => item.id !== alert.id);
+    });
   }
 }

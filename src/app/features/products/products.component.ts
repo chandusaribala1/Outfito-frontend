@@ -1,9 +1,9 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { combineLatest, switchMap } from 'rxjs';
+import { catchError, combineLatest, debounceTime, map, merge, of, switchMap } from 'rxjs';
 import { CartService } from '../../core/services/cart.service';
 import { ProductService } from '../../core/services/product.service';
 import { Product } from '../../models/product.model';
@@ -17,6 +17,8 @@ import { ProductCardComponent } from '../../shared/product-card/product-card.com
   styleUrl: './products.component.css',
 })
 export class ProductsComponent implements OnInit {
+  @ViewChild('productGridScroll') private productGridScroll?: ElementRef<HTMLElement>;
+  @ViewChild('filterScroll') private filterScroll?: ElementRef<HTMLElement>;
   private readonly route = inject(ActivatedRoute);
   private readonly productsApi = inject(ProductService);
   private readonly auth = inject(AuthService);
@@ -63,25 +65,58 @@ export class ProductsComponent implements OnInit {
   ngOnInit(): void {
     combineLatest([this.route.paramMap, this.route.queryParamMap])
       .pipe(
+        debounceTime(120),
         switchMap(([params, query]) => {
-          this.category = params.get('name') ?? '';
-          this.subcategory = query.get('subcategory') ?? '';
-          this.searchText = query.get('search') ?? '';
+          const nextCategory = params.get('name') ?? '';
+          const nextSubcategory = query.get('subcategory') ?? '';
+          const nextSearchText = query.get('search') ?? '';
+          const resetScroll =
+            nextCategory !== this.category ||
+            nextSubcategory !== this.subcategory ||
+            nextSearchText !== this.searchText;
+          const scrollPosition = {
+            products: this.productGridScroll?.nativeElement.scrollTop ?? 0,
+            filters: this.filterScroll?.nativeElement.scrollTop ?? 0,
+          };
+          if (resetScroll) this.resetListingScroll();
+          this.category = nextCategory;
+          this.subcategory = nextSubcategory;
+          this.searchText = nextSearchText;
           this.sortMode = query.get('sort') ?? '';
           this.loading = true;
-          return this.productsApi.getProducts({
-            category: this.category || undefined,
-            subcategory: this.subcategory || undefined,
-            search: this.searchText || undefined,
-            sort: this.sortMode || undefined,
-          });
+          return merge(of('route' as const), this.productsApi.inventoryRefresh$).pipe(
+            switchMap((reason) =>
+              this.productsApi
+                .getProducts({
+                  category: this.category || undefined,
+                  subcategory: this.subcategory || undefined,
+                  search: this.searchText || undefined,
+                  sort: this.sortMode || undefined,
+                })
+                .pipe(
+                  map((products) => ({ products, reason, resetScroll, scrollPosition })),
+                  catchError(() => of({ products: null, reason, resetScroll, scrollPosition })),
+                ),
+            ),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (products) => {
-          this.allProducts = products;
+        next: ({ products, reason, resetScroll, scrollPosition }) => {
           this.loading = false;
+          if (!products) {
+            if (reason === 'route')
+              this.errorMessage =
+                'Products could not be loaded. Check that the backend is running on port 8080.';
+            return;
+          }
+          this.errorMessage = '';
+          this.allProducts = products;
+          requestAnimationFrame(() => {
+            if (resetScroll) this.resetListingScroll();
+            else this.restoreListingScroll(scrollPosition);
+          });
         },
         error: () => {
           this.errorMessage =
@@ -89,6 +124,21 @@ export class ProductsComponent implements OnInit {
           this.loading = false;
         },
       });
+  }
+
+  private resetListingScroll(): void {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    const container = this.productGridScroll?.nativeElement;
+    if (container) container.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    const filters = this.filterScroll?.nativeElement;
+    if (filters) filters.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }
+
+  private restoreListingScroll(position: { products: number; filters: number }): void {
+    const products = this.productGridScroll?.nativeElement;
+    if (products) products.scrollTop = position.products;
+    const filters = this.filterScroll?.nativeElement;
+    if (filters) filters.scrollTop = position.filters;
   }
 
   sortProducts(sort: string): void {

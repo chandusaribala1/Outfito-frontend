@@ -4,10 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { AdminService, DailyReport } from '../../core/services/admin.service';
 import { MetricCardComponent } from '../../shared/metric-card.component';
 import { businessDateToday } from '../../core/utils/business-date';
+import { businessDateSeries } from '../../core/utils/business-date';
+import { forkJoin } from 'rxjs';
+import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar-chart.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, MetricCardComponent],
+  imports: [CommonModule, FormsModule, MetricCardComponent, VendorBarChartComponent],
   template: `<section>
     <header class="admin-heading">
       <div>
@@ -35,8 +38,7 @@ import { businessDateToday } from '../../core/utils/business-date';
         <app-metric-card label="Replacements" [value]="report.replacements" tone="violet" />
         <app-metric-card
           label="Payments received"
-          [value]="report.paymentsReceived | number: '1.2-2'"
-          prefix="₹"
+          [value]="report.paymentsReceived | currency: 'INR' : 'symbol' : '1.2-2'"
           tone="blue"
         />
       </div>
@@ -74,6 +76,10 @@ import { businessDateToday } from '../../core/utils/business-date';
           }
         </div>
       </section>
+      <div class="dashboard-chart-grid admin-report-trends">
+        <app-vendor-bar-chart title="Orders · last 7 days" [points]="orderBars" [maxValue]="maxOrders" />
+        <app-vendor-bar-chart title="Paid sales · last 7 days" [points]="salesBars" [maxValue]="maxSales" [currency]="true" />
+      </div>
     } @else if (!error) {
       <p>Loading report…</p>
     }
@@ -83,7 +89,13 @@ export class AdminReportsComponent implements OnInit {
   private readonly admin = inject(AdminService);
   date = businessDateToday();
   report: DailyReport | null = null;
+  trendReports: DailyReport[] = [];
   error = '';
+  private requestId = 0;
+  get orderBars(): VendorBarPoint[] { return this.trendReports.map((row) => ({ date: row.date, value: row.ordersPlaced })); }
+  get salesBars(): VendorBarPoint[] { return this.trendReports.map((row) => ({ date: row.date, value: row.paymentsReceived })); }
+  get maxOrders(): number { return Math.max(1, ...this.trendReports.map((row) => row.ordersPlaced)); }
+  get maxSales(): number { return Math.max(1, ...this.trendReports.map((row) => row.paymentsReceived)); }
   get activities(): { label: string; value: number }[] {
     if (!this.report) return [];
     return [
@@ -115,11 +127,15 @@ export class AdminReportsComponent implements OnInit {
     this.load();
   }
   load(): void {
+    const id = ++this.requestId;
     this.error = '';
     this.report = null;
-    this.admin.report(this.date).subscribe({
-      next: (data) => (this.report = data),
-      error: () => (this.error = 'Could not load this daily report.'),
+    this.trendReports = [];
+    if (!this.date) { this.error = 'Select a report date.'; return; }
+    const dates = businessDateSeries(7, this.date);
+    forkJoin(dates.map((date) => this.admin.report(date))).subscribe({
+      next: (data) => { if (id === this.requestId) { this.trendReports = data; this.report = data.at(-1) ?? null; } },
+      error: () => { if (id === this.requestId) this.error = 'Could not load report trends.'; },
     });
   }
 }

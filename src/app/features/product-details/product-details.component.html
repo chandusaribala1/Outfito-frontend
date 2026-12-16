@@ -28,7 +28,9 @@
             OFF</span
           >
         </div>
+        <app-stock-status [availableQuantity]="product.stockQuantity" [showQuantity]="true" />
         <small class="tax-note">Inclusive of all taxes</small>
+        <app-delivery-information [deliveryDays]="product.deliveryDays ?? 5" />
         <p class="description">{{ product.description }}</p>
         <div class="size-heading">
           <strong>Select size</strong><a href="#size-guide">Size guide</a>
@@ -50,9 +52,14 @@
         @if (message) {
           <p class="success-message">{{ message }}</p>
         }
-        <button class="add-button" type="button" [disabled]="!selectedSize" (click)="addToCart()">
-          {{ selectedSize ? 'Add to bag' : 'Choose a size to continue' }} <span>↗</span>
-        </button>
+        @if (product.stockQuantity > 0) {
+          <button class="add-button" type="button" [disabled]="!selectedSize" (click)="addToCart()">
+            {{ selectedSize ? 'Add to bag' : 'Choose a size to continue' }} <span>↗</span>
+          </button>
+        } @else {
+          <button class="add-button" type="button" (click)="notifyMe()">Notify Me</button>
+          <p class="out-of-stock-copy" aria-live="polite">{{ notificationMessage }}</p>
+        }
         <div class="product-info">
           <details open>
             <summary>Product information</summary>
@@ -62,14 +69,13 @@
               {{ product.subcategory }}
             </p>
           </details>
-          <details>
-            <summary>Delivery & returns</summary>
-            <p>Delivery options and return eligibility are confirmed at checkout.</p>
-          </details>
         </div>
       </div>
     </div>
   </section>
+}
+@if (loading) {
+  <section class="page-shell loading-copy" role="status">Loading product…</section>
 }
 @if (errorMessage && !product) {
   <section class="page-shell empty-state">

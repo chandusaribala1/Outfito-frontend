@@ -1,9 +1,11 @@
-<article class="product-card">
+<article class="product-card" role="link" tabindex="0" [attr.aria-label]="'View ' + product.name" (click)="openProduct()" (keydown)="cardKeydown($event)">
   <div class="product-image-wrap">
     <a
       [routerLink]="['/product', product.id]"
       class="product-image-link"
       [attr.aria-label]="'View ' + product.name"
+      (click)="stopCardControl($event)"
+      (keydown)="stopCardControl($event)"
     >
       <img
         [src]="product.image || '/images/product-fallback.svg'"
@@ -20,7 +22,8 @@
       class="wishlist-button"
       [class.selected]="wishlisted"
       [attr.aria-label]="wishlisted ? 'Remove from wishlist' : 'Add to wishlist'"
-      (click)="toggleWishlist()"
+      (click)="stopCardControl($event); toggleWishlist()"
+      (keydown)="stopCardControl($event)"
     >
       {{ wishlisted ? '♥' : '♡' }}
     </button>
@@ -30,20 +33,26 @@
       <span class="brand">{{ product.brand }}</span
       ><span class="rating">★ {{ product.rating }}</span>
     </div>
-    <a class="product-name" [routerLink]="['/product', product.id]">{{ product.name }}</a>
+    <a class="product-name" [routerLink]="['/product', product.id]" (click)="stopCardControl($event)" (keydown)="stopCardControl($event)">{{ product.name }}</a>
     <div class="price-row">
       <strong>{{ product.salePrice | currency: 'INR' : 'symbol' : '1.0-0' }}</strong
       ><del>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</del
       ><span class="discount">{{ product.price | discount: product.salePrice }}</span>
     </div>
+    <app-stock-status [availableQuantity]="product.stockQuantity" [showQuantity]="true" />
     <div class="card-buy-row">
-      <select aria-label="Choose size" [(ngModel)]="selectedSize">
+      <select aria-label="Choose size" [(ngModel)]="selectedSize" [disabled]="product.stockQuantity <= 0" (click)="stopCardControl($event)" (keydown)="stopCardControl($event)">
         <option value="">Choose size</option>
         @for (size of product.sizes; track size) {
           <option [value]="size">{{ size }}</option>
         }
       </select>
-      <button type="button" (click)="add()" [disabled]="!selectedSize">Add</button>
+      @if (product.stockQuantity > 0) {
+        <button type="button" (click)="stopCardControl($event); add()" [disabled]="!selectedSize">Add to Bag</button>
+      } @else {
+        <button type="button" (click)="stopCardControl($event); notifyMe()">Notify Me</button>
+      }
     </div>
+    <small class="notification-message" aria-live="polite">{{ notificationMessage }}</small>
   </div>
 </article>

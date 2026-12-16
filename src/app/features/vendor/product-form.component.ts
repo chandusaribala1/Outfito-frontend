@@ -74,6 +74,15 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
             [(ngModel)]="form.stockQuantity"
             required
         /></label>
+        <label
+          >Estimated delivery days<input
+            name="deliveryDays"
+            type="number"
+            min="1"
+            max="60"
+            [(ngModel)]="form.deliveryDays"
+            required
+        /></label>
         <label class="vendor-upload"
           >Upload product image<input
             type="file"
@@ -182,6 +191,7 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
       sizes: [],
       image: '',
       stockQuantity: 0,
+      deliveryDays: 5,
     };
   }
 

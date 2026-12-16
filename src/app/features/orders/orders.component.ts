@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { OrderService } from '../../core/services/order.service';
 import { Order } from '../../models/order.model';
+import { businessDateToday } from '../../core/utils/business-date';
 
 @Component({
   selector: 'app-orders',
@@ -18,6 +19,8 @@ export class OrdersComponent implements OnInit {
   orders: Order[] = [];
   loading = false;
   errorMessage = '';
+  selectedItemId: number | null = null;
+  serviceMessage = '';
 
   ngOnInit(): void {
     this.auth.restoreSession().subscribe((user) => {
@@ -54,6 +57,34 @@ export class OrdersComponent implements OnInit {
         (this.orders = this.orders.map((item) => (item.id === updated.id ? updated : item))),
       error: () =>
         (this.errorMessage = 'This order cannot be cancelled after an item has shipped.'),
+    });
+  }
+
+  toggleItem(itemId: number): void {
+    this.selectedItemId = this.selectedItemId === itemId ? null : itemId;
+  }
+
+  canRequestService(item: Order['items'][number]): boolean {
+    if (item.trackingStatus !== 'DELIVERED' || !item.deliveredAt
+      || item.returnRequestStatus || item.replacementRequestStatus) return false;
+    const delivered = new Date(`${item.deliveredAt}T00:00:00.000Z`);
+    const today = new Date(`${businessDateToday()}T00:00:00.000Z`);
+    const days = (today.getTime() - delivered.getTime()) / 86_400_000;
+    return days >= 0 && days <= 7;
+  }
+
+  requestService(order: Order, item: Order['items'][number], type: 'return' | 'replacement'): void {
+    if (!this.canRequestService(item)) return;
+    const request = type === 'return'
+      ? this.orderApi.requestReturn(order.id!, item.id)
+      : this.orderApi.requestReplacement(order.id!, item.id);
+    request.subscribe({
+      next: ({ status }) => {
+        if (type === 'return') item.returnRequestStatus = status;
+        else item.replacementRequestStatus = status;
+        this.serviceMessage = `${type === 'return' ? 'Return' : 'Replacement'} requested.`;
+      },
+      error: (error) => { this.errorMessage = error.error?.message || 'Could not submit this request.'; },
     });
   }
 }

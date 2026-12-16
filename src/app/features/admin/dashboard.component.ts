@@ -3,15 +3,12 @@ import { Component, inject, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { businessDateSeries } from '../../core/utils/business-date';
 import { AdminService, AdminStats, DailyReport } from '../../core/services/admin.service';
-import {
-  DashboardChartPoint,
-  DashboardLineChartComponent,
-} from '../../shared/dashboard-line-chart.component';
 import { MetricCardComponent } from '../../shared/metric-card.component';
+import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar-chart.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, MetricCardComponent, DashboardLineChartComponent],
+  imports: [CommonModule, MetricCardComponent, VendorBarChartComponent],
   template: `
     <section class="portal-page">
       <header class="portal-heading">
@@ -29,10 +26,10 @@ import { MetricCardComponent } from '../../shared/metric-card.component';
         <div class="portal-grid">
           <app-metric-card label="Total vendors" [value]="stats.totalVendors" tone="blue" />
           <app-metric-card label="Total products" [value]="stats.totalProducts" tone="teal" />
+          <app-metric-card label="Orders today" [value]="stats.ordersToday" tone="violet" />
           <app-metric-card
             label="Payments received today"
-            [value]="stats.paymentsReceivedToday | number: '1.2-2'"
-            prefix="₹"
+            [value]="stats.paymentsReceivedToday | currency: 'INR' : 'symbol' : '1.2-2'"
             tone="coral"
           />
         </div>
@@ -52,18 +49,8 @@ import { MetricCardComponent } from '../../shared/metric-card.component';
           <p class="error-message">{{ trendError }}</p>
         } @else if (dailyReports.length) {
           <div class="dashboard-chart-grid">
-            <app-dashboard-line-chart
-              title="Orders placed"
-              caption="Orders across the platform"
-              [points]="orderPoints"
-              tone="blue"
-            />
-            <app-dashboard-line-chart
-              title="Payments received"
-              caption="Paid sales in INR"
-              [points]="salesPoints"
-              tone="teal"
-            />
+            <app-vendor-bar-chart title="Orders placed" [points]="orderPoints" [maxValue]="maxOrders" />
+            <app-vendor-bar-chart title="Payments received" [points]="salesPoints" [maxValue]="maxSales" [currency]="true" />
           </div>
         } @else {
           <p class="portal-loading">Loading sales and order trends…</p>
@@ -79,19 +66,15 @@ export class AdminDashboardComponent implements OnInit {
   error = '';
   trendError = '';
 
-  get orderPoints(): DashboardChartPoint[] {
-    return this.dailyReports.map(({ date, ordersPlaced }) => ({
-      label: date,
-      value: ordersPlaced,
-    }));
+  get orderPoints(): VendorBarPoint[] {
+    return this.dailyReports.map(({ date, ordersPlaced }) => ({ date, value: ordersPlaced }));
   }
 
-  get salesPoints(): DashboardChartPoint[] {
-    return this.dailyReports.map(({ date, paymentsReceived }) => ({
-      label: date,
-      value: paymentsReceived,
-    }));
+  get salesPoints(): VendorBarPoint[] {
+    return this.dailyReports.map(({ date, paymentsReceived }) => ({ date, value: paymentsReceived }));
   }
+  get maxOrders(): number { return Math.max(1, ...this.dailyReports.map((row) => row.ordersPlaced)); }
+  get maxSales(): number { return Math.max(1, ...this.dailyReports.map((row) => row.paymentsReceived)); }
 
   ngOnInit(): void {
     this.loadStats();

@@ -1,89 +1,90 @@
 <section class="page-shell listing-page">
-  <div class="breadcrumbs">
-    <a routerLink="/">Home</a><span>/</span>{{ category || 'All products' }}
-    @if (subcategory) {
-      <span>/</span>{{ subcategory }}
-    }
-  </div>
-  <div class="listing-title">
-    <div>
-      <span class="eyebrow">Find your new favourite</span>
-      <h1 class="section-heading">{{ subcategory || category || 'The collection' }}</h1>
-      <p>{{ filteredProducts.length }} considered styles to explore</p>
-    </div>
-    <label class="sort-control"
-      >Sort by
-      <select [(ngModel)]="sortMode" (ngModelChange)="sortProducts($event)">
-        <option value="">Recommended</option>
-        <option value="low">Price: low to high</option>
-        <option value="high">Price: high to low</option>
-        <option value="newest">New arrivals</option>
-      </select></label
-    >
-  </div>
   <div class="listing-layout">
     <aside class="filters">
-      <div class="filter-heading">
-        Refine your search
-        <button type="button" (click)="clearFilters()">Clear</button>
+      <div class="listing-title">
+        <div>
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a routerLink="/">Home</a><span>/</span>{{ category || 'All products' }}
+            @if (subcategory) { <span>/</span>{{ subcategory }} }
+            @if (searchText) { <span>/</span>Search: {{ searchText }} }
+          </nav>
+          <span class="eyebrow">Find your new favourite</span>
+          <h1 class="section-heading">{{ subcategory || category || 'The collection' }}</h1>
+          <p>{{ filteredProducts.length }} considered styles to explore</p>
+        </div>
       </div>
-      <div class="filter-block">
-        <h3>Category</h3>
-        <a
-          [class.active]="!subcategory"
-          [routerLink]="category ? ['/category', category] : ['/products']"
-          >All styles</a
-        >
-        @for (item of categories; track item) {
+      <label class="sort-control"
+        >Sort by
+        <select [(ngModel)]="sortMode" (ngModelChange)="sortProducts($event)">
+          <option value="">Recommended</option>
+          <option value="low">Price: low to high</option>
+          <option value="high">Price: high to low</option>
+          <option value="newest">New arrivals</option>
+        </select></label
+      >
+      <div class="filter-list" #filterScroll>
+        <div class="filter-heading">
+          Refine your search
+          <button type="button" (click)="clearFilters()">Clear</button>
+        </div>
+        <div class="filter-block">
+          <h3>Category</h3>
           <a
-            [class.active]="subcategory === item"
+            [class.active]="!subcategory"
             [routerLink]="category ? ['/category', category] : ['/products']"
-            [queryParams]="{ subcategory: item }"
-            >{{ item }}</a
+            >All styles</a
           >
-        }
-      </div>
-      <div class="filter-block">
-        <h3>Price</h3>
-        <label class="range-copy">Up to ₹{{ maxPrice ?? 5000 }}</label
-        ><input
-          class="form-range"
-          type="range"
-          min="500"
-          max="5000"
-          step="250"
-          [value]="maxPrice ?? 5000"
-          (input)="maxPrice = +$any($event.target).value"
-        />
-      </div>
-      <div class="filter-block">
-        <h3>Size</h3>
-        <select class="filter-select" [(ngModel)]="selectedSize">
-          <option value="">All sizes</option>
-          @for (
-            size of [
-              'XS',
-              'S',
-              'M',
-              'L',
-              'XL',
-              'XXL',
-              '26',
-              '28',
-              '30',
-              '32',
-              '34',
-              '36',
-              '7',
-              '8',
-              '9',
-              '10',
-            ];
-            track size
-          ) {
-            <option [value]="size">{{ size }}</option>
+          @for (item of categories; track item) {
+            <a
+              [class.active]="subcategory === item"
+              [routerLink]="category ? ['/category', category] : ['/products']"
+              [queryParams]="{ subcategory: item }"
+              >{{ item }}</a
+            >
           }
-        </select>
+        </div>
+        <div class="filter-block">
+          <h3>Price</h3>
+          <label class="range-copy">Up to ₹{{ maxPrice ?? 5000 }}</label
+          ><input
+            class="form-range"
+            type="range"
+            min="500"
+            max="5000"
+            step="250"
+            [value]="maxPrice ?? 5000"
+            (input)="maxPrice = +$any($event.target).value"
+          />
+        </div>
+        <div class="filter-block">
+          <h3>Size</h3>
+          <select class="filter-select" [(ngModel)]="selectedSize">
+            <option value="">All sizes</option>
+            @for (
+              size of [
+                'XS',
+                'S',
+                'M',
+                'L',
+                'XL',
+                'XXL',
+                '26',
+                '28',
+                '30',
+                '32',
+                '34',
+                '36',
+                '7',
+                '8',
+                '9',
+                '10',
+              ];
+              track size
+            ) {
+              <option [value]="size">{{ size }}</option>
+            }
+          </select>
+        </div>
       </div>
     </aside>
     <div class="listing-results">
@@ -107,10 +108,12 @@
         <div class="error-message">{{ errorMessage }}</div>
       }
       @if (!loading && !errorMessage && filteredProducts.length) {
-        <div class="product-grid">
-          @for (product of filteredProducts; track product.id) {
-            <app-product-card [product]="product" (addToCart)="addToCart($event)" />
-          }
+        <div class="product-grid-scroll" #productGridScroll>
+          <div class="product-grid">
+            @for (product of filteredProducts; track product.id) {
+              <app-product-card [product]="product" (addToCart)="addToCart($event)" />
+            }
+          </div>
         </div>
       }
       @if (!loading && !filteredProducts.length) {

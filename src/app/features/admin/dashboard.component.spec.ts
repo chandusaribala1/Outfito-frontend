@@ -7,7 +7,7 @@ describe('AdminDashboardComponent', () => {
   it('renders admin metrics and real seven-day order and sales trends', async () => {
     const admin = jasmine.createSpyObj<AdminService>('AdminService', ['dashboard', 'report']);
     admin.dashboard.and.returnValue(
-      of({ totalVendors: 4, totalProducts: 21, paymentsReceivedToday: 1250 }),
+      of({ totalVendors: 4, totalProducts: 21, ordersToday: 7, paymentsReceivedToday: 1250 }),
     );
     admin.report.and.callFake((date: string) =>
       of({
@@ -30,9 +30,9 @@ describe('AdminDashboardComponent', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelectorAll('app-metric-card').length).toBe(3);
-    expect(root.querySelectorAll('app-dashboard-line-chart').length).toBe(2);
-    expect(root.querySelectorAll('.dashboard-line-chart circle').length).toBe(14);
+    expect(root.querySelectorAll('app-metric-card').length).toBe(4);
+    expect(root.querySelectorAll('app-vendor-bar-chart').length).toBe(2);
+    expect(root.querySelectorAll('.bar-column').length).toBe(14);
     expect(admin.report).toHaveBeenCalledTimes(7);
     expect(root.textContent).toContain('Payments received');
     expect(root.textContent).toContain('Orders placed');

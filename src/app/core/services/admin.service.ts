@@ -1,10 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '../config/api.config';
+import { PageResult } from '../../models/page.model';
+import { Order } from '../../models/order.model';
+import { Product } from '../../models/product.model';
 
 export interface AdminStats {
   totalVendors: number;
   totalProducts: number;
+  ordersToday: number;
   paymentsReceivedToday: number;
 }
 
@@ -51,6 +55,24 @@ export class AdminService {
 
   vendors() {
     return this.http.get<Vendor[]>(`${API_URL}/admin/vendors`);
+  }
+  orders(page = 0, size = 10) {
+    return this.http.get<PageResult<Order>>(`${API_URL}/admin/orders`, { params: { page, size } });
+  }
+  products() {
+    return this.http.get<Product[]>(`${API_URL}/admin/products`);
+  }
+  updateOrderStatus(id: number, status: string) {
+    return this.http.put<Order>(`${API_URL}/admin/orders/${id}/status`, { status });
+  }
+  updateProduct(product: Product) {
+    return this.http.put<Product>(`${API_URL}/admin/products/${product.id}`, {
+      id: product.id, name: product.name, brand: product.brand, category: product.category,
+      subcategory: product.subcategory, description: product.description, price: product.price,
+      salePrice: product.salePrice, rating: product.rating, sizes: product.sizes,
+      image: product.image, isNew: product.isNew ?? false, featured: product.featured ?? false,
+      stockQuantity: product.stockQuantity,
+    });
   }
 
   getVendor(id: number) {

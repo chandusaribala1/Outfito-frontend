@@ -3,15 +3,12 @@ import { Component, inject, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { VendorDashboard, VendorReport, VendorService } from '../../core/services/vendor.service';
 import { businessDateSeries } from '../../core/utils/business-date';
-import {
-  DashboardChartPoint,
-  DashboardLineChartComponent,
-} from '../../shared/dashboard-line-chart.component';
 import { MetricCardComponent } from '../../shared/metric-card.component';
+import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar-chart.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, MetricCardComponent, DashboardLineChartComponent],
+  imports: [CommonModule, MetricCardComponent, VendorBarChartComponent],
   template: `
     <section class="portal-page">
       <header class="portal-heading">
@@ -51,18 +48,8 @@ import { MetricCardComponent } from '../../shared/metric-card.component';
           <p class="error-message">{{ trendError }}</p>
         } @else if (dailyReports.length) {
           <div class="dashboard-chart-grid">
-            <app-dashboard-line-chart
-              title="Orders received"
-              caption="Orders containing your products"
-              [points]="orderPoints"
-              tone="blue"
-            />
-            <app-dashboard-line-chart
-              title="Paid sales"
-              caption="Paid sales in INR"
-              [points]="salesPoints"
-              tone="teal"
-            />
+            <app-vendor-bar-chart title="Orders received" [points]="orderBars" [maxValue]="maxOrders" />
+            <app-vendor-bar-chart title="Paid sales" [points]="salesBars" [maxValue]="maxSales" [currency]="true" />
           </div>
         } @else {
           <p class="portal-loading">Loading sales and order trends…</p>
@@ -78,13 +65,10 @@ export class VendorDashboardComponent implements OnInit {
   error = '';
   trendError = '';
 
-  get orderPoints(): DashboardChartPoint[] {
-    return this.dailyReports.map(({ date, dailyOrders }) => ({ label: date, value: dailyOrders }));
-  }
-
-  get salesPoints(): DashboardChartPoint[] {
-    return this.dailyReports.map(({ date, dailySales }) => ({ label: date, value: dailySales }));
-  }
+  get maxOrders(): number { return Math.max(1, ...this.dailyReports.map((row) => row.dailyOrders)); }
+  get maxSales(): number { return Math.max(1, ...this.dailyReports.map((row) => row.dailySales)); }
+  get orderBars(): VendorBarPoint[] { return this.dailyReports.map((row) => ({ date: row.date, value: row.dailyOrders })); }
+  get salesBars(): VendorBarPoint[] { return this.dailyReports.map((row) => ({ date: row.date, value: row.dailySales })); }
 
   ngOnInit(): void {
     this.loadStats();

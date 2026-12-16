@@ -11,6 +11,7 @@ export interface CartItem {
   salePrice: number;
   size: string;
   quantity: number;
+  stockQuantity: number;
   trackingStatus?: string;
 }
 export interface AddCartItem {

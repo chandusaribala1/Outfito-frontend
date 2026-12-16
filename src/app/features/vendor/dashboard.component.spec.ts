@@ -21,8 +21,8 @@ describe('VendorDashboardComponent', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelectorAll('app-metric-card').length).toBe(3);
-    expect(root.querySelectorAll('app-dashboard-line-chart').length).toBe(2);
-    expect(root.querySelectorAll('.dashboard-line-chart circle').length).toBe(14);
+    expect(root.querySelectorAll('app-vendor-bar-chart').length).toBe(2);
+    expect(root.querySelectorAll('.bar-column').length).toBe(14);
     expect(vendors.report).toHaveBeenCalledTimes(7);
     expect(root.textContent).toContain('Orders received');
     expect(root.textContent).toContain('Paid sales');
