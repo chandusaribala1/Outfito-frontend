@@ -1,7 +1,9 @@
-<app-header />
+@if (!authPage()) { <app-header /> }
 
 <main class="app-main">
   <router-outlet />
 </main>
 
-<app-footer />
+@if (!authPage()) { <app-footer /> }
+
+<app-toast />

@@ -1,7 +1,8 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { VendorProduct, VendorService } from '../../core/services/vendor.service';
 import { ActionButtonComponent } from '../../shared/action-button.component';
 import { TableAction, TableActionsComponent } from '../../shared/table-actions.component';
@@ -19,12 +20,6 @@ import { ProductService } from '../../core/services/product.service';
       </div>
       <app-action-button label="Add Product" variant="primary-button" (clicked)="addProduct()" />
     </header>
-    @if (notice) {
-      <p class="success-message">{{ notice }}</p>
-    }
-    @if (error) {
-      <p class="error-message">{{ error }}</p>
-    }
     <section class="vendor-panel">
       <div class="vendor-table-wrap">
         <table class="vendor-table">
@@ -56,7 +51,7 @@ import { ProductService } from '../../core/services/product.service';
                 </td>
               </tr>
             } @empty {
-              @if (!error) {
+              @if (!loadFailed) {
                 <tr>
                   <td colspan="5">You have not added any products.</td>
                 </tr>
@@ -69,22 +64,18 @@ import { ProductService } from '../../core/services/product.service';
   </section>`,
 })
 export class VendorProductsComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly api = inject(VendorService);
   private readonly productsApi = inject(ProductService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   products: VendorProduct[] = [];
-  error = '';
-  notice = '';
+  loadFailed = false;
   readonly productActions: TableAction[] = [
     { key: 'edit', label: 'Edit' },
     { key: 'delete', label: 'Delete' },
   ];
   ngOnInit(): void {
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => (this.notice = params.get('message') || ''));
     this.load();
     this.productsApi.inventoryRefresh$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -94,9 +85,12 @@ export class VendorProductsComponent implements OnInit {
     this.api.products().subscribe({
       next: (data) => {
         this.products = data;
-        this.error = '';
+        this.loadFailed = false;
       },
-      error: () => (this.error = 'Could not load your products.'),
+      error: () => {
+        if (!this.loadFailed) this.notifications.error('Could not load your products.');
+        this.loadFailed = true;
+      },
     });
   }
   addProduct(): void {
@@ -108,14 +102,12 @@ export class VendorProductsComponent implements OnInit {
   }
   private remove(product: VendorProduct): void {
     if (!window.confirm(`Delete ${product.name}?`)) return;
-    this.error = '';
-    this.notice = '';
     this.api.deleteProduct(product.id).subscribe({
       next: () => {
-        this.notice = 'Product deleted.';
+        this.notifications.success('Product deleted.');
         this.load();
       },
-      error: (error) => (this.error = error.error?.message || 'Could not delete this product.'),
+      error: (error) => this.notifications.error(error.error?.message || 'Could not delete this product.'),
     });
   }
 }

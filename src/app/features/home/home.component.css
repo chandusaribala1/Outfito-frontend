@@ -132,24 +132,6 @@
   color: var(--muted);
   font-size: 10px;
 }
-.toast-message {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 30;
-  opacity: 0;
-  transform: translateY(12px);
-  transition: 0.2s;
-  padding: 13px 18px;
-  background: #202022;
-  color: #fff;
-  font-size: 12px;
-  pointer-events: none;
-}
-.toast-message.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
 @media (max-width: 850px) {
   .hero-banner {
     min-height: 400px;

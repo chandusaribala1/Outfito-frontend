@@ -81,9 +81,6 @@
             <small class="field-error">Enter a valid 6-digit PIN code.</small>
           }
         </div>
-        @if (errorMessage) {
-          <p class="error-message">{{ errorMessage }}</p>
-        }
         <button type="submit" class="primary-button place-order" [disabled]="placingOrder || hasUnavailableQuantity">
           {{ placingOrder ? 'Placing order…' : 'Place order' }} <span>↗</span>
         </button>

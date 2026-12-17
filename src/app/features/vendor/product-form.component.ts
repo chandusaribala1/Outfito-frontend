@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,9 +20,6 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
         <h1>{{ editingId ? 'Edit product' : 'Add product' }}</h1>
       </div>
     </header>
-    @if (error) {
-      <p class="error-message">{{ error }}</p>
-    }
     @if (loading) {
       <p>Loading product…</p>
     } @else {
@@ -58,7 +56,11 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
             step="0.01"
             [(ngModel)]="form.salePrice"
             required
-        /></label>
+        />
+          @if (priceError && form.salePrice > form.price) {
+            <small class="field-error">Sale price must not exceed the price.</small>
+          }
+        </label>
         <label
           >Sizes (comma separated)<input
             name="sizes"
@@ -90,6 +92,9 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
             (change)="selectImage($event)"
             [disabled]="saving"
           />
+          @if (imageError) {
+            <small class="field-error">{{ imageError }}</small>
+          }
           <small>JPEG, PNG, WEBP or GIF, maximum 5 MB</small>
           @if (preview || form.image) {
             <img
@@ -121,6 +126,7 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
   </section>`,
 })
 export class VendorProductFormComponent implements OnInit, OnDestroy {
+  private readonly notifications = inject(NotificationService);
   private readonly api = inject(VendorService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -141,11 +147,11 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
       file.size > 5 * 1024 * 1024 ||
       file.size === 0
     ) {
-      this.error = 'Choose a valid image up to 5 MB.';
+      this.imageError = 'Choose a valid image up to 5 MB.';
       input.value = '';
       return;
     }
-    this.error = '';
+    this.imageError = '';
     this.selectedImage = file;
     this.preview = URL.createObjectURL(file);
   }
@@ -153,7 +159,8 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.preview) URL.revokeObjectURL(this.preview);
   }
-  error = '';
+  imageError = '';
+  priceError = false;
   loading = false;
   saving = false;
   form: VendorProduct = this.emptyProduct();
@@ -168,12 +175,12 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
         if (product) {
           this.form = { ...product };
           this.sizesText = product.sizes.join(', ');
-        } else this.error = 'Product not found.';
+        } else this.notifications.error('Product not found.');
         this.loading = false;
       },
       error: () => {
         this.loading = false;
-        this.error = 'Could not load this product.';
+        this.notifications.error('Could not load this product.');
       },
     });
   }
@@ -198,11 +205,11 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
   save(): void {
     if (this.saving) return;
     if (!this.editingId && !this.selectedImage) {
-      this.error = 'Choose a product image.';
+      this.imageError = 'Choose a product image.';
       return;
     }
     if (this.form.salePrice > this.form.price) {
-      this.error = 'Sale price must not exceed the price.';
+      this.priceError = true;
       return;
     }
     const data: VendorProductData = {
@@ -212,19 +219,20 @@ export class VendorProductFormComponent implements OnInit, OnDestroy {
         .map((size) => size.trim())
         .filter(Boolean),
     };
-    this.error = '';
+    this.imageError = '';
+    this.priceError = false;
     this.saving = true;
     const request = this.editingId
       ? this.api.updateProduct(this.editingId, data, this.selectedImage)
       : this.api.createProduct(data, this.selectedImage!);
     request.subscribe({
-      next: () =>
-        this.router.navigate(['/vendor/products'], {
-          queryParams: { message: this.editingId ? 'Product updated.' : 'Product added.' },
-        }),
+      next: () => {
+        this.notifications.success(this.editingId ? 'Product updated.' : 'Product added.');
+        this.router.navigate(['/vendor/products']);
+      },
       error: (error) => {
         this.saving = false;
-        this.error = error.error?.message || 'Could not save this product.';
+        this.notifications.error(error.error?.message || 'Could not save this product.');
       },
     });
   }

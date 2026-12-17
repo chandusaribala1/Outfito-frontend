@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,6 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrl: './register.component.css',
 })
 export class RegisterComponent {
+  private readonly notifications = inject(NotificationService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -32,8 +34,6 @@ export class RegisterComponent {
           : { passwordMismatch: true },
     },
   );
-  errorMessage = '';
-  vendorPending = false;
   loading = false;
 
   submit(): void {
@@ -59,15 +59,16 @@ export class RegisterComponent {
       next: (user) => {
         if (user.role === 'VENDOR') {
           this.loading = false;
-          this.vendorPending = true;
+          this.notifications.success('Your vendor application is submitted and pending admin approval.');
           return;
         }
+        this.notifications.success('Your account has been created.');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         this.router.navigateByUrl(returnUrl || '/profile');
       },
       error: (error: Error) => {
         this.loading = false;
-        this.errorMessage = error.message || 'Could not create your account. Try again.';
+        this.notifications.error(error.message || 'Could not create your account. Try again.');
       },
     });
   }

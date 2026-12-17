@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, inject, OnInit } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -14,13 +15,12 @@ import { businessDateToday } from '../../core/utils/business-date';
   styleUrl: './orders.component.css',
 })
 export class OrdersComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly auth = inject(AuthService);
   private readonly orderApi = inject(OrderService);
   orders: Order[] = [];
   loading = false;
-  errorMessage = '';
   selectedItemId: number | null = null;
-  serviceMessage = '';
 
   ngOnInit(): void {
     this.auth.restoreSession().subscribe((user) => {
@@ -33,7 +33,7 @@ export class OrdersComponent implements OnInit {
         },
         error: () => {
           this.loading = false;
-          this.errorMessage = 'Your orders could not be loaded.';
+          this.notifications.error('Your orders could not be loaded.');
         },
       });
     });
@@ -53,10 +53,12 @@ export class OrdersComponent implements OnInit {
 
   cancel(order: Order): void {
     this.orderApi.cancelOrder(order.id!).subscribe({
-      next: (updated) =>
-        (this.orders = this.orders.map((item) => (item.id === updated.id ? updated : item))),
-      error: () =>
-        (this.errorMessage = 'This order cannot be cancelled after an item has shipped.'),
+      next: (updated) => {
+        this.orders = this.orders.map((item) => (item.id === updated.id ? updated : item));
+        this.notifications.success('Order #' + updated.id + ' cancelled.');
+      },
+      error: error =>
+        this.notifications.error(error.error?.message || 'Could not cancel this order.'),
     });
   }
 
@@ -82,9 +84,9 @@ export class OrdersComponent implements OnInit {
       next: ({ status }) => {
         if (type === 'return') item.returnRequestStatus = status;
         else item.replacementRequestStatus = status;
-        this.serviceMessage = `${type === 'return' ? 'Return' : 'Replacement'} requested.`;
+        this.notifications.success(`${type === 'return' ? 'Return' : 'Replacement'} requested.`);
       },
-      error: (error) => { this.errorMessage = error.error?.message || 'Could not submit this request.'; },
+      error: (error) => { this.notifications.error(error.error?.message || 'Could not submit this request.'); },
     });
   }
 }

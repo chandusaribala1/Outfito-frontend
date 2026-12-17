@@ -98,16 +98,10 @@
           }
         </select>
       </div>
-      @if (cartMessage) {
-        <div class="success-message">{{ cartMessage }}</div>
-      }
       @if (loading) {
         <p class="loading-copy">Loading styles…</p>
       }
-      @if (errorMessage) {
-        <div class="error-message">{{ errorMessage }}</div>
-      }
-      @if (!loading && !errorMessage && filteredProducts.length) {
+      @if (!loading && !loadFailed && filteredProducts.length) {
         <div class="product-grid-scroll" #productGridScroll>
           <div class="product-grid">
             @for (product of filteredProducts; track product.id) {
@@ -116,7 +110,7 @@
           </div>
         </div>
       }
-      @if (!loading && !filteredProducts.length) {
+      @if (!loading && !loadFailed && !filteredProducts.length) {
         <div class="empty-state">
           <h2>No styles found</h2>
           <p>Try a different size, price or search.</p>

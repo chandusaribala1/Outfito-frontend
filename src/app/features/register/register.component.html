@@ -10,14 +10,6 @@
       <span class="eyebrow">Your account</span>
       <h2>Create account</h2>
       <p class="form-intro">A few details and you’re all set.</p>
-      @if (vendorPending) {
-        <p class="success-message">
-          Your vendor application is submitted and pending admin approval.
-        </p>
-      }
-      @if (errorMessage) {
-        <p class="error-message">{{ errorMessage }}</p>
-      }
       <div class="form-field">
         <label for="role">I am registering as</label>
         <select id="role" formControlName="role">

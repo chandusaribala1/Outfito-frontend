@@ -46,19 +46,12 @@
             </button>
           }
         </div>
-        @if (errorMessage) {
-          <p class="error-message">{{ errorMessage }}</p>
-        }
-        @if (message) {
-          <p class="success-message">{{ message }}</p>
-        }
         @if (product.stockQuantity > 0) {
           <button class="add-button" type="button" [disabled]="!selectedSize" (click)="addToCart()">
             {{ selectedSize ? 'Add to bag' : 'Choose a size to continue' }} <span>↗</span>
           </button>
         } @else {
           <button class="add-button" type="button" (click)="notifyMe()">Notify Me</button>
-          <p class="out-of-stock-copy" aria-live="polite">{{ notificationMessage }}</p>
         }
         <div class="product-info">
           <details open>
@@ -77,10 +70,9 @@
 @if (loading) {
   <section class="page-shell loading-copy" role="status">Loading product…</section>
 }
-@if (errorMessage && !product) {
+@if (!loading && !product) {
   <section class="page-shell empty-state">
     <h2>Product unavailable</h2>
-    <p>{{ errorMessage }}</p>
     <a routerLink="/products" class="outline-button">Continue shopping</a>
   </section>
 }

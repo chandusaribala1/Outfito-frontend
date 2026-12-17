@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
@@ -21,6 +22,7 @@ import { StockStatusComponent } from '../../shared/stock-status.component';
   styleUrl: './checkout.component.css',
 })
 export class CheckoutComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
@@ -33,7 +35,6 @@ export class CheckoutComponent implements OnInit {
   items: CartItem[] = [];
   loading = true;
   placingOrder = false;
-  errorMessage = '';
   readonly addressForm = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.minLength(2)]],
     mobile: ['', [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)]],
@@ -101,7 +102,7 @@ export class CheckoutComponent implements OnInit {
         .subscribe(({ items, reason }) => {
           this.loading = false;
           if (items) this.items = items;
-          else if (reason === 'initial') this.errorMessage = 'Could not load your bag.';
+          else if (reason === 'initial') this.notifications.error('Could not load your bag.');
         });
     } else this.loading = false;
   }
@@ -113,23 +114,35 @@ export class CheckoutComponent implements OnInit {
   placeOrder(): void {
     this.addressForm.markAllAsTouched();
     if (!this.authenticated) {
-      this.errorMessage = 'Please login to place your order.';
+      this.notifications.warning('Please login to place your order.');
       return;
     }
     if (!this.items.length) {
-      this.errorMessage = 'Your bag is empty.';
+      this.notifications.warning('Your bag is empty.');
       return;
     }
     if (this.addressForm.invalid) return;
     this.placingOrder = true;
     this.orderApi.placeOrder(this.addressForm.getRawValue()).subscribe({
       next: (saved) => {
+        const payment = saved.paymentStatus?.toUpperCase();
+        if (payment === 'FAILED') {
+          this.notifications.error('Payment failed for order #' + saved.id + '.');
+        } else {
+          const details = payment === 'PAID' ? ' Payment successful.' : '';
+          this.notifications.success('Order #' + saved.id + ' placed.' + details);
+        }
         this.cartApi.load();
         this.router.navigate(['/order-confirmation', saved.id]);
       },
       error: (error) => {
         this.placingOrder = false;
-        this.errorMessage = error.error?.message || 'We could not place your order. Please try again.';
+        const message = error.error?.message;
+        this.notifications.error(
+          error.status === 402
+            ? 'Payment failed. ' + (message || 'Please try again.')
+            : message || 'We could not place your order. Please try again.',
+        );
       },
     });
   }

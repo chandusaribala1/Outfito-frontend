@@ -17,7 +17,6 @@
     </div>
   </section>
 }
-<div class="toast-message" [class.visible]="message">{{ message }}</div>
 <section class="category-section page-shell">
   <div>
     <span class="eyebrow">Curated for you</span>
@@ -51,9 +50,6 @@
   </div>
   @if (loading) {
     <div class="loading-line">Finding your next favourite…</div>
-  }
-  @if (message && !loading && !message.includes('added')) {
-    <div class="error-message">{{ message }}</div>
   }
   <div class="product-grid">
     @for (product of trending; track product.id) {

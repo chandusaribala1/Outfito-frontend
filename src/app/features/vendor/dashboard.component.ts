@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
@@ -18,9 +19,6 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
         </div>
       </header>
 
-      @if (error) {
-        <p class="error-message">{{ error }}</p>
-      }
 
       @if (stats) {
         <div class="portal-grid">
@@ -32,7 +30,7 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
             tone="coral"
           />
         </div>
-      } @else if (!error) {
+      } @else if (!loadFailed) {
         <p class="portal-loading">Loading your dashboard…</p>
       }
 
@@ -44,14 +42,12 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
           </div>
         </header>
 
-        @if (trendError) {
-          <p class="error-message">{{ trendError }}</p>
-        } @else if (dailyReports.length) {
+        @if (dailyReports.length) {
           <div class="dashboard-chart-grid">
             <app-vendor-bar-chart title="Orders received" [points]="orderBars" [maxValue]="maxOrders" />
             <app-vendor-bar-chart title="Paid sales" [points]="salesBars" [maxValue]="maxSales" [currency]="true" />
           </div>
-        } @else {
+        } @else if (!trendsFailed) {
           <p class="portal-loading">Loading sales and order trends…</p>
         }
       </section>
@@ -59,11 +55,12 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
   `,
 })
 export class VendorDashboardComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly vendors = inject(VendorService);
   stats: VendorDashboard | null = null;
   dailyReports: VendorReport[] = [];
-  error = '';
-  trendError = '';
+  loadFailed = false;
+  trendsFailed = false;
 
   get maxOrders(): number { return Math.max(1, ...this.dailyReports.map((row) => row.dailyOrders)); }
   get maxSales(): number { return Math.max(1, ...this.dailyReports.map((row) => row.dailySales)); }
@@ -78,7 +75,10 @@ export class VendorDashboardComponent implements OnInit {
   private loadStats(): void {
     this.vendors.dashboard().subscribe({
       next: (data) => (this.stats = data),
-      error: () => (this.error = 'Could not load your dashboard.'),
+      error: () => {
+        if (!this.loadFailed) this.notifications.error('Could not load your dashboard.');
+        this.loadFailed = true;
+      },
     });
   }
 
@@ -86,7 +86,10 @@ export class VendorDashboardComponent implements OnInit {
     const dates = businessDateSeries();
     forkJoin(dates.map((date) => this.vendors.report(date))).subscribe({
       next: (reports) => (this.dailyReports = reports),
-      error: () => (this.trendError = 'Could not load sales and order trends.'),
+      error: () => {
+        if (!this.trendsFailed) this.notifications.error('Could not load sales and order trends.');
+        this.trendsFailed = true;
+      },
     });
   }
 }

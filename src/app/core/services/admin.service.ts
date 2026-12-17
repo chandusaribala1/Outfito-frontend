@@ -56,11 +56,11 @@ export class AdminService {
   vendors() {
     return this.http.get<Vendor[]>(`${API_URL}/admin/vendors`);
   }
-  orders(page = 0, size = 10) {
-    return this.http.get<PageResult<Order>>(`${API_URL}/admin/orders`, { params: { page, size } });
+  orders(page = 0, size = 10, search = '') {
+    return this.http.get<PageResult<Order>>(`${API_URL}/admin/orders`, { params: { page, size, search } });
   }
-  products() {
-    return this.http.get<Product[]>(`${API_URL}/admin/products`);
+  products(page = 0, size = 10, search = '') {
+    return this.http.get<PageResult<Product>>(`${API_URL}/admin/products`, { params: { page, size, search } });
   }
   updateOrderStatus(id: number, status: string) {
     return this.http.put<Order>(`${API_URL}/admin/orders/${id}/status`, { status });

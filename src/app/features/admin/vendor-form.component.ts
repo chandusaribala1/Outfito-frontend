@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,9 +15,6 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
         <h1>{{ editingId ? 'Edit vendor' : 'Add vendor' }}</h1>
       </div>
     </header>
-    @if (error) {
-      <p class="error-message">{{ error }}</p>
-    }
     @if (loading) {
       <p>Loading vendor…</p>
     } @else {
@@ -60,6 +58,7 @@ import { ActionButtonComponent } from '../../shared/action-button.component';
   </section>`,
 })
 export class AdminVendorFormComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly admin = inject(AdminService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -67,7 +66,6 @@ export class AdminVendorFormComponent implements OnInit {
   productsText = '';
   loading = false;
   saving = false;
-  error = '';
   form = { fullName: '', email: '', mobile: '', password: '', status: 'PENDING' };
 
   ngOnInit(): void {
@@ -89,7 +87,7 @@ export class AdminVendorFormComponent implements OnInit {
       },
       error: (error) => {
         this.loading = false;
-        this.error = error.error?.message || 'Could not load this vendor.';
+        this.notifications.error(error.error?.message || 'Could not load this vendor.');
       },
     });
   }
@@ -102,19 +100,18 @@ export class AdminVendorFormComponent implements OnInit {
         .map((item) => item.trim())
         .filter(Boolean),
     };
-    this.error = '';
     this.saving = true;
     const request = this.editingId
       ? this.admin.updateVendor(this.editingId, data)
       : this.admin.createVendor(data);
     request.subscribe({
-      next: () =>
-        this.router.navigate(['/admin/vendors'], {
-          queryParams: { message: this.editingId ? 'Vendor updated.' : 'Vendor created.' },
-        }),
+      next: () => {
+        this.notifications.success(this.editingId ? 'Vendor updated.' : 'Vendor created.');
+        this.router.navigate(['/admin/vendors']);
+      },
       error: (error) => {
         this.saving = false;
-        this.error = error.error?.message || 'Could not save vendor.';
+        this.notifications.error(error.error?.message || 'Could not save vendor.');
       },
     });
   }

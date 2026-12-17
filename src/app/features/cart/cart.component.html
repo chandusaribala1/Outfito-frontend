@@ -10,9 +10,6 @@
       <a routerLink="/login" [queryParams]="{ returnUrl: '/cart' }" class="primary-button">Login</a>
     </div>
   }
-  @if (authenticated && message) {
-    <p class="error-message">{{ message }}</p>
-  }
   @if (authenticated && loading) {
     <p class="loading-copy">Loading your bag…</p>
   }

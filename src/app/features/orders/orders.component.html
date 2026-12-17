@@ -8,9 +8,6 @@
       <a routerLink="/login" class="primary-button">Login</a>
     </div>
   }
-  @if (errorMessage) {
-    <p class="error-message">{{ errorMessage }}</p>
-  }
   @if (loading) {
     <p>Finding your orders…</p>
   }
@@ -71,5 +68,4 @@
       </footer>
     </article>
   }
-  @if (serviceMessage) { <p class="success-message" aria-live="polite">{{ serviceMessage }}</p> }
 </section>

@@ -1,3 +1,4 @@
+import { NotificationService } from './notification.service';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, switchMap, tap } from 'rxjs';
@@ -6,6 +7,7 @@ import { API_URL } from '../config/api.config';
 
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
+  private readonly notifications = inject(NotificationService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${API_URL}/wishlist`;
   private readonly savedSubject = new BehaviorSubject<Product[]>([]);
@@ -14,7 +16,12 @@ export class WishlistService {
     return this.savedSubject.value.some((product) => product.id === id);
   }
   load(): void {
-    this.getSavedProducts().subscribe({ error: () => this.clearLocal() });
+    this.getSavedProducts().subscribe({
+      error: () => {
+        this.clearLocal();
+        this.notifications.error('Could not load your wishlist.');
+      },
+    });
   }
   clearLocal(): void {
     this.savedSubject.next([]);

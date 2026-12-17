@@ -1,3 +1,4 @@
+import { NotificationService } from './notification.service';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, map, Observable, tap } from 'rxjs';
@@ -6,6 +7,7 @@ import { API_URL } from '../config/api.config';
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private readonly notifications = inject(NotificationService);
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${API_URL}/cart`;
   private readonly itemsSubject = new BehaviorSubject<CartItem[]>([]);
@@ -19,11 +21,23 @@ export class CartService {
       .pipe(tap((items) => this.itemsSubject.next(items)));
   }
   load(): void {
-    this.getItems().subscribe({ error: () => this.clearLocal() });
+    this.getItems().subscribe({
+      error: () => {
+        this.clearLocal();
+        this.notifications.error('Could not load your bag.');
+      },
+    });
   }
   clearLocal(): void {
     this.itemsSubject.next([]);
   }
+  addToBag(item: AddCartItem): void {
+    this.add(item).subscribe({
+      next: saved => this.notifications.success(saved.name + ' added to your bag.'),
+      error: error => this.notifications.error(error.error?.message || 'Could not add this item to your bag.'),
+    });
+  }
+
   add(item: AddCartItem): Observable<CartItem> {
     return this.http
       .post<CartItem>(this.apiUrl, item)

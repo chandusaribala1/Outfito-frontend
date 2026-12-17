@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { catchError, distinctUntilChanged, filter, map, merge, of, switchMap } f
   styleUrl: './product-details.component.css',
 })
 export class ProductDetailsComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly productsApi = inject(ProductService);
@@ -29,9 +31,6 @@ export class ProductDetailsComponent implements OnInit {
   product?: Product;
   loading = true;
   selectedSize = '';
-  message = '';
-  errorMessage = '';
-  notificationMessage = '';
 
   ngOnInit(): void {
     this.route.paramMap
@@ -43,9 +42,6 @@ export class ProductDetailsComponent implements OnInit {
           this.loading = true;
           this.product = undefined;
           this.selectedSize = '';
-          this.message = '';
-          this.errorMessage = '';
-          this.notificationMessage = '';
           return merge(of('route' as const), this.productsApi.inventoryRefresh$).pipe(
             switchMap((reason) =>
               this.productsApi.getProduct(id).pipe(
@@ -61,10 +57,9 @@ export class ProductDetailsComponent implements OnInit {
         this.loading = false;
         if (product) {
           this.product = product;
-          this.errorMessage = '';
-        } else if (reason === 'route' || !this.product) {
+        } else if (reason === 'route') {
           this.product = undefined;
-          this.errorMessage = 'Product details or inventory could not be loaded. Try browsing the collection.';
+          this.notifications.error('Product details or inventory could not be loaded. Try browsing the collection.');
         }
       });
   }
@@ -75,19 +70,11 @@ export class ProductDetailsComponent implements OnInit {
       return;
     }
     if (!this.product || !this.selectedSize || this.product.stockQuantity <= 0) {
-      this.errorMessage = 'Please choose a size before adding this item.';
+      this.notifications.warning('Please choose a size before adding this item.');
       return;
     }
     const product = this.product;
-    this.cartApi.add({ productId: product.id, size: this.selectedSize, quantity: 1 }).subscribe({
-      next: () => {
-        this.message = 'Added to your bag.';
-        this.errorMessage = '';
-      },
-      error: () =>
-        (this.errorMessage =
-          'Could not add this item. Check that the backend is running on port 8080.'),
-    });
+    this.cartApi.addToBag({ productId: product.id, size: this.selectedSize, quantity: 1 });
   }
 
   notifyMe(): void {
@@ -96,10 +83,7 @@ export class ProductDetailsComponent implements OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    this.stockNotifications.subscribe(this.product.id).subscribe({
-      next: ({ message }) => (this.notificationMessage = message),
-      error: (error) => (this.notificationMessage = error.error?.message || 'Could not save notification.'),
-    });
+    this.stockNotifications.requestAlert(this.product.id);
   }
 
   imageError(event: Event): void {

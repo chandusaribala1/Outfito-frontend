@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Product } from '../../models/product.model';
@@ -18,13 +19,13 @@ import { catchError, map, merge, of, switchMap } from 'rxjs';
   styleUrl: './home.component.css',
 })
 export class HomeComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly productsApi = inject(ProductService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cartApi = inject(CartService);
   products: Product[] = [];
-  message = '';
   loading = true;
 
   ngOnInit(): void {
@@ -42,10 +43,8 @@ export class HomeComponent implements OnInit {
         this.loading = false;
         if (products) {
           this.products = products;
-          this.message = '';
         } else if (reason === 'initial') {
-          this.message =
-            'We could not load the collection. Check that the backend is running on port 8080.';
+          this.notifications.error('Could not load the collection.');
         }
       });
   }
@@ -78,14 +77,6 @@ export class HomeComponent implements OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    this.cartApi.add({ productId: product.id, size, quantity: 1 }).subscribe({
-      next: () => {
-        this.message = `${product.name} added to your bag.`;
-        setTimeout(() => (this.message = ''), 2600);
-      },
-      error: () =>
-        (this.message =
-          'Could not update your bag. Check that the backend is running on port 8080.'),
-    });
+    this.cartApi.addToBag({ productId: product.id, size, quantity: 1 });
   }
 }

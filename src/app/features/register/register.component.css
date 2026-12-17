@@ -1,6 +1,6 @@
 @import '../login/login.component.css';
 .register-page {
-  min-height: 740px;
+  min-height: 100dvh;
 }
 .register-page .auth-art {
   align-self: stretch;

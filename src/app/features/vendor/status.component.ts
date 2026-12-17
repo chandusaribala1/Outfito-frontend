@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -33,21 +34,23 @@ import { VendorService, VendorStatus } from '../../core/services/vendor.service'
           </p>
         </div>
       }
-    } @else if (error) {
-      <p class="error-message">{{ error }}</p>
-    } @else {
+    } @else if (!loadFailed) {
       <p>Loading status…</p>
     }
   </main>`,
 })
 export class VendorStatusComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly vendors = inject(VendorService);
   vendor: VendorStatus | null = null;
-  error = '';
+  loadFailed = false;
   ngOnInit(): void {
     this.vendors.status().subscribe({
       next: (user) => (this.vendor = user),
-      error: () => (this.error = 'Could not load your application status.'),
+      error: () => {
+        if (!this.loadFailed) this.notifications.error('Could not load your application status.');
+        this.loadFailed = true;
+      },
     });
   }
 }

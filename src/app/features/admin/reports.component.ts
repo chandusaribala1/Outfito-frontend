@@ -1,3 +1,5 @@
+import { NotificationService } from '../../core/services/notification.service';
+import { AdminSearchComponent } from './admin-search.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,38 +12,29 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, MetricCardComponent, VendorBarChartComponent],
-  template: `<section>
+  imports: [AdminSearchComponent, CommonModule, FormsModule, MetricCardComponent, VendorBarChartComponent],
+  template: `<section class="admin-view">
     <header class="admin-heading">
       <div>
         <span class="eyebrow">Outfito administration</span>
         <h1>Daily reports</h1>
       </div>
-    </header>
+      <app-admin-search hint="Search: Metric or value" (search)="term = $event" />
     <div class="admin-date">
       <label for="reportDate">Report date</label
       ><input id="reportDate" type="date" [(ngModel)]="date" (change)="load()" />
     </div>
-    @if (error) {
-      <p class="error-message">{{ error }}</p>
-    }
+    </header>
+    <div class="admin-scroll">
     @if (report) {
       <div class="admin-grid">
-        <app-metric-card label="Orders placed" [value]="report.ordersPlaced" tone="blue" />
-        <app-metric-card
-          label="Customers logged in"
-          [value]="report.customersLoggedIn"
-          tone="teal"
-        />
-        <app-metric-card label="Vendors joined" [value]="report.vendorsJoined" tone="coral" />
-        <app-metric-card label="Returns" [value]="report.returns" tone="amber" />
-        <app-metric-card label="Replacements" [value]="report.replacements" tone="violet" />
-        <app-metric-card
-          label="Payments received"
-          [value]="report.paymentsReceived | currency: 'INR' : 'symbol' : '1.2-2'"
-          tone="blue"
-        />
+        @for (metric of metrics; track metric.label) {
+          <app-metric-card [label]="metric.label" [value]="metric.value" [tone]="metric.tone" />
+        } @empty {
+          <p>No metrics match this search for {{ date }}.</p>
+        }
       </div>
+      @if (!term) {
       <section class="admin-panel activity-report" aria-label="Daily activity comparison">
         <h2>Activity overview</h2>
         <div class="activity-viz">
@@ -80,17 +73,36 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
         <app-vendor-bar-chart title="Orders · last 7 days" [points]="orderBars" [maxValue]="maxOrders" />
         <app-vendor-bar-chart title="Paid sales · last 7 days" [points]="salesBars" [maxValue]="maxSales" [currency]="true" />
       </div>
-    } @else if (!error) {
+      }
+    } @else if (!loadFailed) {
       <p>Loading report…</p>
     }
+    </div>
   </section>`,
 })
 export class AdminReportsComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly admin = inject(AdminService);
+  private readonly currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+  term = '';
   date = businessDateToday();
+
+  get metrics() {
+    if (!this.report) return [];
+    const tones = ['blue', 'teal', 'coral', 'amber', 'violet'] as const;
+    const payments = this.report.paymentsReceived;
+    const metrics = [
+      ...this.activities.map((item, i) => ({ ...item, tone: tones[i] })),
+      { label: 'Payments received', tone: 'blue' as const,
+        value: this.currency.format(payments) },
+    ];
+    return metrics.filter(item =>
+      [this.date, item.label, item.value, String(item.value).replace(/,/g, '')]
+        .some(field => String(field).toLowerCase().includes(this.term)));
+  }
   report: DailyReport | null = null;
   trendReports: DailyReport[] = [];
-  error = '';
+  loadFailed = false;
   private requestId = 0;
   get orderBars(): VendorBarPoint[] { return this.trendReports.map((row) => ({ date: row.date, value: row.ordersPlaced })); }
   get salesBars(): VendorBarPoint[] { return this.trendReports.map((row) => ({ date: row.date, value: row.paymentsReceived })); }
@@ -128,14 +140,22 @@ export class AdminReportsComponent implements OnInit {
   }
   load(): void {
     const id = ++this.requestId;
-    this.error = '';
+    this.loadFailed = false;
     this.report = null;
     this.trendReports = [];
-    if (!this.date) { this.error = 'Select a report date.'; return; }
+    if (!this.date) {
+      this.loadFailed = true;
+      this.notifications.warning('Select a report date.');
+      return;
+    }
     const dates = businessDateSeries(7, this.date);
     forkJoin(dates.map((date) => this.admin.report(date))).subscribe({
       next: (data) => { if (id === this.requestId) { this.trendReports = data; this.report = data.at(-1) ?? null; } },
-      error: () => { if (id === this.requestId) this.error = 'Could not load report trends.'; },
+      error: () => {
+        if (id !== this.requestId) return;
+        this.loadFailed = true;
+        this.notifications.error('Could not load report trends.');
+      },
     });
   }
 }

@@ -39,6 +39,6 @@ export class ProfileComponent implements OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    this.cart.add({ productId: product.id, size, quantity: 1 }).subscribe();
+    this.cart.addToBag({ productId: product.id, size, quantity: 1 });
   }
 }

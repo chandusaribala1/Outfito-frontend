@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import {
   DashboardLayoutComponent,
   DashboardNavigationItem,
@@ -6,6 +6,9 @@ import {
 
 @Component({
   standalone: true,
+  styleUrl: './admin-layout.component.scss',
+  encapsulation: ViewEncapsulation.None,
+  host: { class: 'admin-portal' },
   imports: [DashboardLayoutComponent],
   template: ` <app-dashboard-layout portalLabel="Admin portal" [navigation]="navigation" /> `,
 })

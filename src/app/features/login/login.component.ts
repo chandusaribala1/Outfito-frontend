@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,6 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrl: './login.component.css',
 })
 export class LoginComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -19,11 +21,13 @@ export class LoginComponent implements OnInit {
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
-  message = '';
-  errorMessage = '';
   loading = false;
 
+  private readonly navigationInfo = this.router.currentNavigation()?.extras.info as
+    { guestChecked?: boolean } | undefined;
+
   ngOnInit(): void {
+    if (this.navigationInfo?.guestChecked) return;
     this.auth.restoreSession().subscribe((user) => {
       if (!user) return;
       const target =
@@ -45,7 +49,7 @@ export class LoginComponent implements OnInit {
     this.auth.login(this.form.getRawValue().email, this.form.getRawValue().password).subscribe({
       next: (user) => {
         this.loading = false;
-        this.message = 'You’re signed in.';
+        this.notifications.success('You’re signed in.');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         const dashboard =
           user.role === 'ADMIN'
@@ -59,7 +63,7 @@ export class LoginComponent implements OnInit {
       },
       error: (error: Error) => {
         this.loading = false;
-        this.errorMessage = error.message || 'Could not sign in. Try again.';
+        this.notifications.error(error.message || 'Could not sign in. Try again.');
       },
     });
   }

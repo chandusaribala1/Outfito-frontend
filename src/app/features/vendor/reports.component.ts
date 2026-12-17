@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,20 +20,20 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
       </div>
     </header>
     <div class="vendor-date"><label for="vendorReportDate">Report date</label><input id="vendorReportDate" type="date" [(ngModel)]="date" (change)="load()" /></div>
-    @if (error) { <p class="error-message">{{ error }}</p> }
     @if (rows.length) {
       <div class="report-charts">
         <app-vendor-bar-chart title="Orders · last 7 days" [points]="orderBars" [maxValue]="maxOrders" />
         <app-vendor-bar-chart title="Paid sales · last 7 days" [points]="salesBars" [maxValue]="maxSales" [currency]="true" />
       </div>
-    } @else if (!error) { <p>Loading report…</p> }
+    } @else if (!loadFailed) { <p>Loading report…</p> }
   </section>`,
 })
 export class VendorReportsComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly vendors = inject(VendorService);
   date = businessDateToday();
   rows: VendorReport[] = [];
-  error = '';
+  loadFailed = false;
   private requestId = 0;
   get selectedReport(): VendorReport | undefined { return this.rows.find((row) => row.date === this.date); }
   get orderBars(): VendorBarPoint[] { return this.rows.map((row) => ({ date: row.date, value: row.dailyOrders })); }
@@ -43,13 +44,21 @@ export class VendorReportsComponent implements OnInit {
   load(): void {
     const id = ++this.requestId;
     this.rows = [];
-    this.error = '';
-    if (!this.date) { this.error = 'Select a report date.'; return; }
+    this.loadFailed = false;
+    if (!this.date) {
+      this.loadFailed = true;
+      this.notifications.warning('Select a report date.');
+      return;
+    }
     const end = new Date(this.date + 'T00:00:00Z');
     const dates = Array.from({ length: 7 }, (_, i) => new Date(end.getTime() - (6 - i) * 86400000).toISOString().slice(0, 10));
     forkJoin(dates.map((day) => this.vendors.report(day))).subscribe({
       next: (data) => { if (id === this.requestId) this.rows = data; },
-      error: () => { if (id === this.requestId) this.error = 'Could not load this report.'; },
+      error: () => {
+        if (id !== this.requestId) return;
+        this.loadFailed = true;
+        this.notifications.error('Could not load this report.');
+      },
     });
   }
 }

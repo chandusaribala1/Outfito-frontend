@@ -261,17 +261,12 @@ a {
   font-size: var(--type-caption);
 }
 
-.success-message,
 .error-message {
   padding: 12px 14px;
   font-size: var(--type-caption);
   line-height: 1.5;
 }
 
-.success-message {
-  background: #edf5ed;
-  color: #36643b;
-}
 
 .error-message {
   background: #fbefed;
@@ -470,7 +465,6 @@ body textarea:focus {
   box-shadow: 0 0 0 4px #9474e522;
   outline: 0;
 }
-body .success-message,
 body .error-message {
   border-radius: 12px;
 }
@@ -790,11 +784,6 @@ body .error-message {
 }
 .confirmation-page {
   padding-top: 72px;
-}
-.toast-message {
-  border-radius: 12px;
-  background: linear-gradient(120deg, #5336ae, #a54fc2);
-  box-shadow: var(--shadow-hover);
 }
 .stock-alerts {
   position: fixed;

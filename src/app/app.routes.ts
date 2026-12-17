@@ -50,12 +50,14 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    data: { authPage: true },
     loadComponent: () =>
       import('./features/login/login.component').then((module) => module.LoginComponent),
     title: 'Login · Outfito',
   },
   {
     path: 'register',
+    data: { authPage: true },
     loadComponent: () =>
       import('./features/register/register.component').then((module) => module.RegisterComponent),
     title: 'Create account · Outfito',

@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
@@ -18,12 +19,6 @@ import { StockStatusComponent } from '../../shared/stock-status.component';
       </div>
       <div class="vendor-actions"><button type="button" (click)="load(page)">Refresh orders &amp; stock</button></div>
     </header>
-    @if (error) {
-      <p class="error-message">{{ error }}</p>
-    }
-    @if (notice) {
-      <p class="success-message">{{ notice }}</p>
-    }
     @for (order of orders; track order.id) {
       <article class="vendor-panel vendor-order">
         <header>
@@ -68,7 +63,7 @@ import { StockStatusComponent } from '../../shared/stock-status.component';
         <strong>Items sales: {{ order.salesAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
       </article>
     } @empty {
-      @if (!error) {
+      @if (!loadFailed) {
         <div class="vendor-panel"><p>No orders received yet.</p></div>
       }
     }
@@ -78,12 +73,12 @@ import { StockStatusComponent } from '../../shared/stock-status.component';
   </section>`,
 })
 export class VendorOrdersComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly api = inject(VendorService);
   private readonly products = inject(ProductService);
   private readonly destroyRef = inject(DestroyRef);
   orders: VendorOrder[] = [];
-  error = '';
-  notice = '';
+  loadFailed = false;
   page = 0;
   totalPages = 0;
   ngOnInit(): void {
@@ -98,9 +93,12 @@ export class VendorOrdersComponent implements OnInit {
         this.orders = data.content;
         this.page = data.number;
         this.totalPages = data.totalPages;
-        this.error = '';
+        this.loadFailed = false;
       },
-      error: () => (this.error = 'Could not load your orders.'),
+      error: () => {
+        if (!this.loadFailed) this.notifications.error('Could not load your orders.');
+        this.loadFailed = true;
+      },
     });
   }
   trackingActions(item: VendorOrderItem): TableAction[] {
@@ -109,21 +107,19 @@ export class VendorOrdersComponent implements OnInit {
     return [];
   }
   track(order: VendorOrder, item: VendorOrderItem, status: string): void {
-    this.error = '';
-    this.notice = '';
     this.api.updateTracking(order.id, item.id, status).subscribe({
       next: () => {
-        this.notice = `Item marked ${status.toLowerCase()}.`;
+        this.notifications.success(`Item marked ${status.toLowerCase()}.`);
         this.load(this.page);
       },
-      error: (error) => (this.error = error.error?.message || 'Could not update tracking status.'),
+      error: (error) => this.notifications.error(error.error?.message || 'Could not update tracking status.'),
     });
   }
   saveDeliveryDate(order: VendorOrder, item: VendorOrderItem): void {
     if (!item.expectedDeliveryDate) return;
     this.api.updateExpectedDelivery(order.id, item.id, item.expectedDeliveryDate).subscribe({
-      next: () => { this.notice = 'Expected delivery date updated.'; this.load(this.page); },
-      error: (error) => (this.error = error.error?.message || 'Could not update delivery date.'),
+      next: () => { this.notifications.success('Expected delivery date updated.'); this.load(this.page); },
+      error: (error) => this.notifications.error(error.error?.message || 'Could not update delivery date.'),
     });
   }
 }

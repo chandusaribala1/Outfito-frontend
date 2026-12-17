@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
@@ -10,17 +11,8 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
   standalone: true,
   imports: [CommonModule, MetricCardComponent, VendorBarChartComponent],
   template: `
-    <section class="portal-page">
-      <header class="portal-heading">
-        <div>
-          <span class="eyebrow">Outfito administration</span>
-          <h1>Dashboard</h1>
-        </div>
-      </header>
+    <section class="admin-view" aria-label="Dashboard">
 
-      @if (error) {
-        <p class="error-message">{{ error }}</p>
-      }
 
       @if (stats) {
         <div class="portal-grid">
@@ -33,11 +25,11 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
             tone="coral"
           />
         </div>
-      } @else if (!error) {
+      } @else if (!loadFailed) {
         <p class="portal-loading">Loading dashboard…</p>
       }
 
-      <section class="dashboard-trends" aria-label="Seven day business trends">
+      <section class="dashboard-trends admin-scroll" aria-label="Seven day business trends">
         <header class="portal-section-heading">
           <div>
             <span class="eyebrow">Recent activity</span>
@@ -45,14 +37,12 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
           </div>
         </header>
 
-        @if (trendError) {
-          <p class="error-message">{{ trendError }}</p>
-        } @else if (dailyReports.length) {
+        @if (dailyReports.length) {
           <div class="dashboard-chart-grid">
             <app-vendor-bar-chart title="Orders placed" [points]="orderPoints" [maxValue]="maxOrders" />
             <app-vendor-bar-chart title="Payments received" [points]="salesPoints" [maxValue]="maxSales" [currency]="true" />
           </div>
-        } @else {
+        } @else if (!trendsFailed) {
           <p class="portal-loading">Loading sales and order trends…</p>
         }
       </section>
@@ -60,11 +50,12 @@ import { VendorBarChartComponent, VendorBarPoint } from '../../shared/vendor-bar
   `,
 })
 export class AdminDashboardComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly admin = inject(AdminService);
   stats: AdminStats | null = null;
   dailyReports: DailyReport[] = [];
-  error = '';
-  trendError = '';
+  loadFailed = false;
+  trendsFailed = false;
 
   get orderPoints(): VendorBarPoint[] {
     return this.dailyReports.map(({ date, ordersPlaced }) => ({ date, value: ordersPlaced }));
@@ -84,7 +75,10 @@ export class AdminDashboardComponent implements OnInit {
   private loadStats(): void {
     this.admin.dashboard().subscribe({
       next: (data) => (this.stats = data),
-      error: () => (this.error = 'Could not load the dashboard.'),
+      error: () => {
+        if (!this.loadFailed) this.notifications.error('Could not load the dashboard.');
+        this.loadFailed = true;
+      },
     });
   }
 
@@ -92,7 +86,10 @@ export class AdminDashboardComponent implements OnInit {
     const dates = businessDateSeries();
     forkJoin(dates.map((date) => this.admin.report(date))).subscribe({
       next: (reports) => (this.dailyReports = reports),
-      error: () => (this.trendError = 'Could not load sales and order trends.'),
+      error: () => {
+        if (!this.trendsFailed) this.notifications.error('Could not load sales and order trends.');
+        this.trendsFailed = true;
+      },
     });
   }
 }

@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +23,7 @@ interface CategoryColumn {
   styleUrl: './header.component.css',
 })
 export class HeaderComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cart = inject(CartService);
@@ -30,6 +32,7 @@ export class HeaderComponent implements OnInit {
   private readonly stockNotifications = inject(StockNotificationService);
   readonly cartCount$ = this.cart.count$;
   readonly currentUser$ = this.auth.currentUser$;
+  private readonly announced = new Set<number>();
   stockAlerts: StockAvailabilityNotification[] = [];
   searchText = '';
   menuOpen = false;
@@ -60,6 +63,7 @@ export class HeaderComponent implements OnInit {
         this.cart.load();
         this.wishlist.load();
       } else {
+        this.announced.clear();
         this.cart.clearLocal();
         this.wishlist.clearLocal();
       }
@@ -67,11 +71,17 @@ export class HeaderComponent implements OnInit {
     this.auth.currentUser$
       .pipe(
         switchMap((user) => user?.role === 'CUSTOMER'
-          ? interval(30000).pipe(startWith(0), switchMap(() => this.stockNotifications.unread().pipe(catchError(() => of([])))))
+          ? interval(30000).pipe(startWith(0), switchMap(() => this.stockNotifications.unread().pipe(catchError(() => of(this.stockAlerts)))))
           : of([])),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((alerts) => (this.stockAlerts = alerts));
+      .subscribe(alerts => {
+        this.stockAlerts = alerts;
+        const fresh = alerts.filter(alert => !this.announced.has(alert.id));
+        fresh.forEach(alert => this.announced.add(alert.id));
+        if (fresh.length === 1) this.notifications.info(fresh[0].productName + ' is back in stock.');
+        if (fresh.length > 1) this.notifications.info(fresh.length + ' products are back in stock.');
+      });
   }
 
   search(): void {
@@ -114,8 +124,11 @@ export class HeaderComponent implements OnInit {
   }
 
   dismissStockAlert(alert: StockAvailabilityNotification): void {
-    this.stockNotifications.markRead(alert.id).subscribe(() => {
-      this.stockAlerts = this.stockAlerts.filter((item) => item.id !== alert.id);
+    this.stockNotifications.markRead(alert.id).subscribe({
+      next: () => {
+        this.stockAlerts = this.stockAlerts.filter((item) => item.id !== alert.id);
+      },
+      error: () => this.notifications.error('Could not mark this notification as read.'),
     });
   }
 }

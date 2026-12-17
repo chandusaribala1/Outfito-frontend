@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { ProductCardComponent } from '../../shared/product-card/product-card.com
   styleUrl: './products.component.css',
 })
 export class ProductsComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   @ViewChild('productGridScroll') private productGridScroll?: ElementRef<HTMLElement>;
   @ViewChild('filterScroll') private filterScroll?: ElementRef<HTMLElement>;
   private readonly route = inject(ActivatedRoute);
@@ -33,8 +35,7 @@ export class ProductsComponent implements OnInit {
   maxPrice: number | null = null;
   sortMode = '';
   loading = true;
-  errorMessage = '';
-  cartMessage = '';
+  loadFailed = false;
   readonly categories = [
     'Shirts',
     'T-shirts',
@@ -106,12 +107,13 @@ export class ProductsComponent implements OnInit {
         next: ({ products, reason, resetScroll, scrollPosition }) => {
           this.loading = false;
           if (!products) {
-            if (reason === 'route')
-              this.errorMessage =
-                'Products could not be loaded. Check that the backend is running on port 8080.';
+            if (reason === 'route') {
+              this.loadFailed = true;
+              this.notifications.error('Could not load products.');
+            }
             return;
           }
-          this.errorMessage = '';
+          this.loadFailed = false;
           this.allProducts = products;
           requestAnimationFrame(() => {
             if (resetScroll) this.resetListingScroll();
@@ -119,8 +121,8 @@ export class ProductsComponent implements OnInit {
           });
         },
         error: () => {
-          this.errorMessage =
-            'Products could not be loaded. Check that the backend is running on port 8080.';
+          this.loadFailed = true;
+          this.notifications.error('Could not load products.');
           this.loading = false;
         },
       });
@@ -165,14 +167,6 @@ export class ProductsComponent implements OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    this.cartApi.add({ productId: product.id, size, quantity: 1 }).subscribe({
-      next: () => {
-        this.cartMessage = `${product.name} added to your bag.`;
-        setTimeout(() => (this.cartMessage = ''), 2600);
-      },
-      error: () =>
-        (this.cartMessage =
-          'Could not add this item. Check that the backend is running on port 8080.'),
-    });
+    this.cartApi.addToBag({ productId: product.id, size, quantity: 1 });
   }
 }

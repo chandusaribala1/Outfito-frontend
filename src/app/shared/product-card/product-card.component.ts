@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import {
   Component,
   DestroyRef,
@@ -28,6 +29,7 @@ import { StockStatusComponent } from '../stock-status.component';
   styleUrl: './product-card.component.css',
 })
 export class ProductCardComponent implements OnChanges, OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly wishlist = inject(WishlistService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -37,7 +39,6 @@ export class ProductCardComponent implements OnChanges, OnInit {
   @Output() addToCart = new EventEmitter<{ product: Product; size: string }>();
   selectedSize = '';
   wishlisted = false;
-  notificationMessage = '';
 
   ngOnInit(): void {
     this.wishlist.savedProducts$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((products) => {
@@ -76,10 +77,7 @@ export class ProductCardComponent implements OnChanges, OnInit {
       this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    this.stockNotifications.subscribe(this.product.id).subscribe({
-      next: ({ message }) => (this.notificationMessage = message),
-      error: (error) => (this.notificationMessage = error.error?.message || 'Could not save notification.'),
-    });
+    this.stockNotifications.requestAlert(this.product.id);
   }
 
   toggleWishlist(): void {
@@ -88,7 +86,12 @@ export class ProductCardComponent implements OnChanges, OnInit {
       return;
     }
     this.wishlist.toggle(this.product).subscribe({
-      next: () => (this.wishlisted = this.wishlist.hasProduct(this.product.id)),
+      next: () => {
+        this.wishlisted = this.wishlist.hasProduct(this.product.id);
+        const action = this.wishlisted ? ' added to your wishlist.' : ' removed from your wishlist.';
+        this.notifications.success(this.product.name + action);
+      },
+      error: error => this.notifications.error(error.error?.message || 'Could not update your wishlist.'),
     });
   }
 

@@ -1,3 +1,4 @@
+import { NotificationService } from '../../core/services/notification.service';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
@@ -17,13 +18,13 @@ import { catchError, map, merge, of, switchMap } from 'rxjs';
   styleUrl: './cart.component.css',
 })
 export class CartComponent implements OnInit {
+  private readonly notifications = inject(NotificationService);
   private readonly cartApi = inject(CartService);
   private readonly productsApi = inject(ProductService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   items: CartItem[] = [];
   loading = true;
-  message = '';
 
   get authenticated(): boolean {
     return this.auth.isAuthenticated;
@@ -48,10 +49,9 @@ export class CartComponent implements OnInit {
         this.loading = false;
         if (items) {
           this.items = items;
-          this.message = '';
+        } else if (reason === 'initial') {
+          this.notifications.error('Could not load your bag.');
         }
-        else if (reason === 'initial')
-          this.message = 'Your bag could not be loaded. Check that the backend is running on port 8080.';
       });
   }
 
@@ -75,20 +75,25 @@ export class CartComponent implements OnInit {
     const quantity = item.quantity + amount;
     if (quantity < 1) return;
     if (quantity > item.stockQuantity) {
-      this.message = `Only ${item.stockQuantity} item(s) are currently available.`;
+      this.notifications.warning(`Only ${item.stockQuantity} item(s) are currently available.`);
       return;
     }
     this.cartApi.updateQuantity(item, quantity).subscribe({
-      next: (updated) =>
-        (this.items = this.items.map((entry) => (entry.id === updated.id ? updated : entry))),
-      error: () => (this.message = 'Could not update quantity.'),
+      next: (updated) => {
+        this.items = this.items.map((entry) => (entry.id === updated.id ? updated : entry));
+        this.notifications.info('Bag quantity updated.');
+      },
+      error: () => this.notifications.error('Could not update quantity.'),
     });
   }
 
   remove(item: CartItem): void {
     this.cartApi.remove(item).subscribe({
-      next: () => (this.items = this.items.filter((entry) => entry.id !== item.id)),
-      error: () => (this.message = 'Could not remove this item.'),
+      next: () => {
+        this.items = this.items.filter((entry) => entry.id !== item.id);
+        this.notifications.success(item.name + ' removed from your bag.');
+      },
+      error: () => this.notifications.error('Could not remove this item.'),
     });
   }
 
